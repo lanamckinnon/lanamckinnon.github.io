@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How I Checked the Warning Signs</title>
+<meta name="description" content="How Lana McKinnon tested every column of a 1.5 million row fraud dataset, chose three warning signs and checked the risk score, with code and results.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Same look as the dashboard page: dark blue-gray header, light gray page, white cards, one red scale. */
+:root {
+  --text: #2a3f5f; --muted: #5b6b7f; --page: #f6f8fa; --card: #ffffff; --line: #e1e4e8;
+  --header: #2a3f5f; --on-header: #ffffff; --on-header-muted: #c9d3e0; --red: #b2182b;
+  --code-bg: #1c212a; --code-text: #f2eee6;
+  --font: "Open Sans", verdana, arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --gutter-l: max(16px, env(safe-area-inset-left, 0px)); --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font-family: var(--font); font-size: 1rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+a { color: var(--text); text-underline-offset: 0.18em; }
+a:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; border-radius: 3px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+p { margin: 0; }
+.wrap { max-width: 56rem; margin-inline: auto; padding-left: var(--gutter-l); padding-right: var(--gutter-r); }
+
+.hero { background: var(--header); color: var(--on-header); padding-block: clamp(2rem, 6vw, 3.25rem); }
+.links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-bottom: 1.25rem; }
+.links a { color: var(--on-header); font-weight: 600; text-decoration: none; }
+.links a:hover { text-decoration: underline; }
+.eyebrow { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--on-header-muted); }
+.hero h1 { font-size: clamp(2rem, 5.5vw, 3.1rem); font-weight: 700; margin-top: 0.4rem; }
+.dek { font-size: clamp(1.05rem, 2.2vw, 1.25rem); margin-top: 0.9rem; max-width: 44rem; }
+
+main { padding-block: 1.5rem 3rem; }
+section { padding-block: clamp(1.75rem, 4vw, 2.5rem); border-bottom: 1px solid var(--line); display: grid; gap: 1rem; }
+section:last-of-type { border-bottom: 0; }
+.step { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--red); }
+h2 { font-size: clamp(1.35rem, 3vw, 1.7rem); }
+h3 { font-size: 1.05rem; margin-top: 0.5rem; }
+.takeaway { border-left: 4px solid var(--red); background: var(--card); padding: 0.75rem 1rem; border-radius: 0 6px 6px 0; font-weight: 600; }
+.note { font-size: 0.88rem; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.stat .v { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat .k { font-size: 0.85rem; color: var(--muted); }
+@media (max-width: 640px) { .stats { grid-template-columns: minmax(0, 1fr); } }
+
+details.codebox { background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+details.codebox summary { cursor: pointer; padding: 0.6rem 1rem; font-weight: 600; font-size: 0.92rem; }
+.code { margin: 0; background: var(--code-bg); color: var(--code-text); padding: 1rem 1.1rem; border-radius: 0 0 8px 8px; overflow-x: auto; font-family: var(--mono); font-size: 0.82rem; line-height: 1.55; }
+
+.tscroll { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+caption { text-align: left; padding: 0.7rem 0.9rem 0.2rem; font-weight: 600; font-size: 0.9rem; }
+th, td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { background: #f4f6f8; border-bottom: 2px solid #d0d7de; font-weight: 700; }
+th:first-child, td:first-child { text-align: left; }
+tbody tr:last-child td { border-bottom: 0; }
+td.rate { font-weight: 700; }
+tr.dropped td { color: var(--muted); }
+tr.dropped td.rate { color: var(--text); }
+.spread { display: flex; align-items: center; gap: 0.5rem; justify-content: flex-end; min-width: 10rem; }
+.spread span { display: block; height: 0.7rem; border-radius: 2px; min-width: 2px; flex: 0 0 auto; max-width: 7rem; }
+.spread span.on { background: var(--red); } .spread span.off { background: #c3c9d1; }
+.spread b { width: 2.6rem; text-align: right; }
+ul.checks { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+
+footer { border-top: 1px solid var(--line); padding-block: 1.5rem 2rem; font-size: 0.85rem; color: var(--muted); }
+footer .wrap { display: grid; gap: 0.4rem; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <nav class="links" aria-label="Page links"><a href="./">&larr; Back to the dashboard</a><a href="../">Portfolio home</a></nav>
+    <p class="eyebrow">Where Fraud Hides &middot; My part</p>
+    <h1>How I chose and checked the warning signs</h1>
+    <p class="dek">I tested every column for a link to fraud, kept only the three that mattered, turned them into a simple risk score, and checked the score four different ways. Here is the code and what it showed.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <p class="step">The data</p>
+  <h2>1.5 million synthetic transactions, cleaned first</h2>
+  <div class="stats">
+    <div class="stat"><div class="v">1,496,056</div><div class="k">transactions used</div></div>
+    <div class="stat"><div class="v">75,036</div><div class="k">labeled fraud (5.0%)</div></div>
+    <div class="stat"><div class="v">530</div><div class="k">rows removed with an age of 0 or below (as low as -16)</div></div>
+  </div>
+  <p>The Kaggle dataset comes in two versions. Their fraud rates were nearly the same (5.01% and 5.17%), so we combined them. Every number below uses the same cleaned data as the dashboard.</p>
+</section>
+
+<section>
+  <p class="step">Step 1</p>
+  <h2>Test every column: does it change the fraud rate?</h2>
+  <p>For each column, I grouped the transactions (for example, by age group or payment method) and compared each group's fraud rate with the overall 5.0%. That ratio is the <strong>lift</strong>: 2.0 means twice as likely to be fraud, 1.0 means average. The <strong>spread</strong> is the gap between a column's highest and lowest lift.</p>
+  <details class="codebox"><summary>Show the code</summary><pre class="code"><code>overall = df[&quot;Is Fraudulent&quot;].mean()          # about 5.0% of all transactions
+
+def fraud_table(col):
+    &quot;&quot;&quot;Fraud rate and lift for each group in one column.&quot;&quot;&quot;
+    t = df.groupby(col, observed=True).agg(
+        transactions=(&quot;Is Fraudulent&quot;, &quot;size&quot;),
+        fraud_cases=(&quot;Is Fraudulent&quot;, &quot;sum&quot;),
+        fraud_rate=(&quot;Is Fraudulent&quot;, &quot;mean&quot;))
+    t[&quot;lift&quot;] = t[&quot;fraud_rate&quot;] / overall    # 1.0 = average, 2.0 = twice as likely
+    return t
+
+# &quot;Spread&quot; = highest lift minus lowest lift in a column (groups under 500 rows skipped).
+# Near 0: every group has the same fraud rate, so the column tells us nothing.</code></pre></details>
+  <div class="tscroll"><table>
+    <caption>Lift by column, largest spread first</caption>
+    <thead><tr><th scope="col">Column</th><th scope="col">Lowest lift</th><th scope="col">Highest lift</th><th scope="col">Spread</th></tr></thead>
+    <tbody><tr><td>Transaction amount</td><td>0.64</td><td>4.86</td><td><div class="spread"><span style="width:95.9%" class="on"></span><b>4.22</b></div></td></tr><tr><td>Account age</td><td>0.61</td><td>4.47</td><td><div class="spread"><span style="width:87.7%" class="on"></span><b>3.86</b></div></td></tr><tr><td>Hour of day</td><td>0.59</td><td>2.09</td><td><div class="spread"><span style="width:34.1%" class="on"></span><b>1.50</b></div></td></tr><tr><td>Customer age group</td><td>0.96</td><td>1.02</td><td><div class="spread"><span style="width:1.1%" class="off"></span><b>0.05</b></div></td></tr><tr><td>Quantity</td><td>0.98</td><td>1.02</td><td><div class="spread"><span style="width:0.9%" class="off"></span><b>0.04</b></div></td></tr><tr><td>Product category</td><td>0.99</td><td>1.01</td><td><div class="spread"><span style="width:0.5%" class="off"></span><b>0.02</b></div></td></tr><tr><td>Day of week</td><td>0.99</td><td>1.01</td><td><div class="spread"><span style="width:0.5%" class="off"></span><b>0.02</b></div></td></tr><tr><td>Payment method</td><td>0.99</td><td>1.01</td><td><div class="spread"><span style="width:0.2%" class="off"></span><b>0.01</b></div></td></tr><tr><td>Device</td><td>0.99</td><td>1.01</td><td><div class="spread"><span style="width:0.2%" class="off"></span><b>0.01</b></div></td></tr><tr><td>Shipping vs billing address</td><td>0.99</td><td>1.00</td><td><div class="spread"><span style="width:0.2%" class="off"></span><b>0.01</b></div></td></tr></tbody>
+  </table></div>
+  <p class="takeaway">Only three columns mattered: transaction amount, account age and hour of day. Every age group, category, payment method, device and day of week had the same fraud rate.</p>
+  <p class="note">A large group can still hold a lot of fraud (most fraud comes from 20 to 49 year olds) simply because it has the most customers. Lift separates "more transactions" from "more risky."</p>
+</section>
+
+<section>
+  <p class="step">Step 2</p>
+  <h2>Find where to draw each line</h2>
+  <p>Within the three columns that mattered, I looked for where the fraud rate changes. All three have a sharp edge, which makes the cutoffs easy to choose.</p>
+  <div class="tscroll"><table>
+    <caption>Account age: the rate drops after 30 days</caption>
+    <thead><tr><th scope="col">Account age</th><th scope="col">Transactions</th><th scope="col">Fraud</th><th scope="col">Fraud rate</th><th scope="col">Lift</th></tr></thead>
+    <tbody><tr><td>1-7 days</td><td>35,071</td><td>7,811</td><td class="rate" style="background:rgb(248,96,67);color:#2a3f5f">22.27%</td><td>4.44x</td></tr><tr><td>8-30 days</td><td>115,520</td><td>25,906</td><td class="rate" style="background:rgb(248,95,67);color:#2a3f5f">22.43%</td><td>4.47x</td></tr><tr><td>31-90 days</td><td>240,623</td><td>7,360</td><td class="rate" style="background:rgb(253,203,182);color:#2a3f5f">3.06%</td><td>0.61x</td></tr><tr><td>91-180 days</td><td>361,273</td><td>11,045</td><td class="rate" style="background:rgb(253,203,182);color:#2a3f5f">3.06%</td><td>0.61x</td></tr><tr><td>181-365 days</td><td>743,569</td><td>22,914</td><td class="rate" style="background:rgb(253,203,182);color:#2a3f5f">3.08%</td><td>0.61x</td></tr></tbody>
+  </table></div>
+  <p class="note">Day by day around the edge: day 28: 22.2% · day 29: 21.2% · day 30: 23.3% · day 31: 2.8% · day 32: 3.3% · day 33: 3.0%. So the line is "30 days old or less."</p>
+  <div class="tscroll"><table>
+    <caption>Transaction amount: the rate jumps in the top 5%</caption>
+    <thead><tr><th scope="col">Amount band</th><th scope="col">Transactions</th><th scope="col">Fraud</th><th scope="col">Fraud rate</th><th scope="col">Lift</th></tr></thead>
+    <tbody><tr><td>Bottom 25%</td><td>374,052</td><td>11,969</td><td class="rate" style="background:rgb(253,202,181);color:#2a3f5f">3.20%</td><td>0.64x</td></tr><tr><td>25-50%</td><td>374,013</td><td>13,985</td><td class="rate" style="background:rgb(253,197,174);color:#2a3f5f">3.74%</td><td>0.75x</td></tr><tr><td>50-75%</td><td>373,989</td><td>14,846</td><td class="rate" style="background:rgb(252,195,172);color:#2a3f5f">3.97%</td><td>0.79x</td></tr><tr><td>75-95%</td><td>299,200</td><td>16,001</td><td class="rate" style="background:rgb(252,184,158);color:#2a3f5f">5.35%</td><td>1.07x</td></tr><tr><td>Top 5%</td><td>74,802</td><td>18,235</td><td class="rate" style="background:rgb(246,86,62);color:white">24.38%</td><td>4.86x</td></tr></tbody>
+  </table></div>
+  <p><strong>Hour of day:</strong> every hour from midnight to 5 a.m. had a fraud rate of 10.2% to 10.5%; every hour from 6 a.m. to 11 p.m. had 3.0% to 3.2%. The line is midnight to 5 a.m.</p>
+  <p class="note">Edges this clean are a sign of synthetic data; real fraud would change more gradually.</p>
+</section>
+
+<section>
+  <p class="step">Step 3</p>
+  <h2>Test candidate warning signs, and drop the ones that do nothing</h2>
+  <p>AI first suggested five warning signs, including a different shipping and billing address and the riskiest product category. I tested each one before using it.</p>
+  <details class="codebox"><summary>Show the code</summary><pre class="code"><code>cutoff = df[&quot;Transaction Amount&quot;].quantile(0.95)          # top 5% of amounts: $654.56
+candidates = {
+    &quot;new_account&quot;:      df[&quot;Account Age Days&quot;] &lt;= 30,
+    &quot;late_night&quot;:       df[&quot;Transaction Hour&quot;].between(0, 5),
+    &quot;large_amount&quot;:     df[&quot;Transaction Amount&quot;] &gt; cutoff,
+    &quot;address_mismatch&quot;: df[&quot;Same Shipping and Billing&quot;] == 0,
+    &quot;risky_category&quot;:   df[&quot;Product Category&quot;] == riskiest_category,
+}
+for name, flagged in candidates.items():
+    rate = df.loc[flagged, &quot;Is Fraudulent&quot;].mean()
+    print(name, f&quot;{flagged.mean():.1%} of rows&quot;, f&quot;fraud rate {rate:.1%}&quot;, f&quot;lift {rate / overall:.2f}&quot;)</code></pre></details>
+  <div class="tscroll"><table>
+    <caption>Each candidate on its own</caption>
+    <thead><tr><th scope="col">Warning sign</th><th scope="col">Share of rows</th><th scope="col">Fraud rate</th><th scope="col">Lift</th><th scope="col">Decision</th></tr></thead>
+    <tbody><tr class="kept"><td>New account (30 days or less)</td><td>10.1%</td><td class="rate" style="background:rgb(248,95,67);color:#2a3f5f">22.4%</td><td>4.46x</td><td>Kept</td></tr><tr class="kept"><td>Late night (midnight to 5 a.m.)</td><td>26.7%</td><td class="rate" style="background:rgb(252,151,119);color:#2a3f5f">10.4%</td><td>2.07x</td><td>Kept</td></tr><tr class="kept"><td>Large amount (top 5%)</td><td>5.0%</td><td class="rate" style="background:rgb(246,86,61);color:white">24.4%</td><td>4.86x</td><td>Kept</td></tr><tr class="dropped"><td>Different shipping and billing address</td><td>10.0%</td><td class="rate" style="background:rgb(252,187,161);color:#2a3f5f">5.0%</td><td>0.99x</td><td>Dropped (no effect)</td></tr><tr class="dropped"><td>Riskiest product category</td><td>20.0%</td><td class="rate" style="background:rgb(252,187,161);color:#2a3f5f">5.0%</td><td>1.01x</td><td>Dropped (no effect)</td></tr></tbody>
+  </table></div>
+  <p>The two extra signs had a lift of 1.0, so they only added noise. With all five, the "2 or more signs" group was 225,201 transactions and only 16.7% fraud. With the three real signs, it was 73,778 transactions and 37.7% fraud, a much shorter and more accurate list (it catches 37.1% of all fraud, compared with 50.0%).</p>
+  <p class="takeaway">I kept three warning signs: an account 30 days old or less, a purchase between midnight and 5 a.m., and an amount over $654.56 (the top 5%).</p>
+</section>
+
+<section>
+  <p class="step">Step 4</p>
+  <h2>Turn the signs into a risk score</h2>
+  <p>Each sign is worth one point. The points add up to a risk level from Low (0) to Very High (3). The score is calculated once on all rows, so the dashboard's filters change the counts but never move the cutoff.</p>
+  <details class="codebox"><summary>Show the code</summary><pre class="code"><code>def add_risk_score(data):
+    &quot;&quot;&quot;Add risk_points (0-3 warning signs). Runs once on ALL rows, before any filter,
+    so the $654.56 cutoff is the same for every filter choice on the dashboard.&quot;&quot;&quot;
+    data = data.copy()
+    big_amount_cutoff = data[&quot;Transaction Amount&quot;].quantile(0.95)
+    data[&quot;risk_points&quot;] = (
+        (data[&quot;Account Age Days&quot;] &lt;= 30).astype(int)                     # new account
+        + data[&quot;Transaction Hour&quot;].between(0, 5).astype(int)             # late night
+        + (data[&quot;Transaction Amount&quot;] &gt; big_amount_cutoff).astype(int)   # large amount
+    )
+    return data
+# 0 points = Low, 1 = Medium, 2 = High, 3 = Very High</code></pre></details>
+  <div class="tscroll"><table>
+    <caption>Risk level vs. actual fraud</caption>
+    <thead><tr><th scope="col">Risk level</th><th scope="col">Transactions</th><th scope="col">Fraud</th><th scope="col">Fraud rate</th><th scope="col">% of all fraud</th></tr></thead>
+    <tbody><tr><td>Low (0 signs)</td><td>950,514</td><td>13,951</td><td class="rate" style="background:rgb(254,220,205);color:#2a3f5f">1.5%</td><td>18.6%</td></tr><tr><td>Medium (1 sign)</td><td>471,764</td><td>33,255</td><td class="rate" style="background:rgb(252,172,144);color:#2a3f5f">7.0%</td><td>44.3%</td></tr><tr><td>High (2 signs)</td><td>68,044</td><td>23,307</td><td class="rate" style="background:rgb(230,51,40);color:white">34.3%</td><td>31.1%</td></tr><tr><td>Very High (3 signs)</td><td>5,734</td><td>4,523</td><td class="rate" style="background:rgb(106,1,13);color:white">78.9%</td><td>6.0%</td></tr></tbody>
+  </table></div>
+  <p class="takeaway">Each extra sign multiplies the risk: from 1.5% with no signs to 78.9% with all three.</p>
+  <h3>Not every single sign is equal</h3>
+  <p>Inside Medium (exactly one sign), the late-night sign on its own was about average risk. It matters mostly when it comes with a new account or a large amount.</p>
+  <div class="tscroll"><table>
+    <caption>Medium, split by which sign it has</caption>
+    <thead><tr><th scope="col">Only this sign</th><th scope="col">Transactions</th><th scope="col">Fraud rate</th></tr></thead>
+    <tbody><tr><td>New account only</td><td>95,260</td><td class="rate" style="background:rgb(252,143,111);color:#2a3f5f">11.9%</td></tr><tr><td>Late night only</td><td>333,062</td><td class="rate" style="background:rgb(252,185,159);color:#2a3f5f">5.2%</td></tr><tr><td>Large amount only</td><td>43,442</td><td class="rate" style="background:rgb(252,151,119);color:#2a3f5f">10.4%</td></tr></tbody>
+  </table></div>
+</section>
+
+<section>
+  <p class="step">Checks</p>
+  <h2>Four ways I checked the score</h2>
+  <ul class="checks">
+    <li><strong>Rebuilt a second way.</strong> I rebuilt each risk level from the exact combination of signs (for example, "new account and late night, but not a large amount") instead of adding points. All four levels matched exactly, for both transactions and fraud.</li>
+    <li><strong>Tested on data it never saw.</strong> I set the large-amount cutoff on a random half of the data ($652.97, vs. $654.56 on all data) and scored the other half. The rates held, so the score is not fitted to quirks of this data.</li>
+    <li><strong>Checked every dashboard filter.</strong> Every product category and payment method showed nearly the same rate at each risk level, so the filters change the counts but not the pattern.</li>
+    <li><strong>Checked the cutoff for every group.</strong> Each category's own top 5% started at $653.16 to $655.63, and each payment method's at $652.66 to $655.83, all within a few dollars of $654.56. One fixed cutoff is fair to every group.</li>
+  </ul>
+  <details class="codebox"><summary>Show the held-out half code</summary><pre class="code"><code>train = df.sample(frac=0.5, random_state=1)        # random half, used only to set the cutoff
+test = df.drop(train.index)                        # the other half, never used to choose anything
+cut = train[&quot;Transaction Amount&quot;].quantile(0.95)
+points = ((test[&quot;Account Age Days&quot;] &lt;= 30).astype(int)
+          + test[&quot;Transaction Hour&quot;].between(0, 5).astype(int)
+          + (test[&quot;Transaction Amount&quot;] &gt; cut).astype(int))
+print(test.groupby(points)[&quot;Is Fraudulent&quot;].mean())   # should match the full-data rates</code></pre></details>
+  <div class="tscroll"><table>
+    <caption>Held-out half vs. all data</caption>
+    <thead><tr><th scope="col">Risk level</th><th scope="col">All data</th><th scope="col">Held-out half</th></tr></thead>
+    <tbody><tr><td>Low (0 signs)</td><td class="rate" style="background:rgb(254,220,205);color:#2a3f5f">1.5%</td><td class="rate" style="background:rgb(254,221,206);color:#2a3f5f">1.49%</td></tr><tr><td>Medium (1 sign)</td><td class="rate" style="background:rgb(252,172,144);color:#2a3f5f">7.0%</td><td class="rate" style="background:rgb(252,172,143);color:#2a3f5f">7.05%</td></tr><tr><td>High (2 signs)</td><td class="rate" style="background:rgb(230,51,40);color:white">34.3%</td><td class="rate" style="background:rgb(231,51,41);color:white">34.22%</td></tr><tr><td>Very High (3 signs)</td><td class="rate" style="background:rgb(106,1,13);color:white">78.9%</td><td class="rate" style="background:rgb(105,0,13);color:white">79.49%</td></tr></tbody>
+  </table></div>
+  <div class="tscroll"><table>
+    <caption>Fraud rate at each risk level, lowest to highest across the filter options</caption>
+    <thead><tr><th scope="col">Risk level</th><th scope="col">5 product categories</th><th scope="col">4 payment methods</th></tr></thead>
+    <tbody><tr><td>Low (0 signs)</td><td>1.4% to 1.5%</td><td>1.5% to 1.5%</td></tr><tr><td>Medium (1 sign)</td><td>6.9% to 7.3%</td><td>7.0% to 7.1%</td></tr><tr><td>High (2 signs)</td><td>33.7% to 34.7%</td><td>33.9% to 34.5%</td></tr><tr><td>Very High (3 signs)</td><td>77.4% to 80.2%</td><td>78.4% to 79.8%</td></tr></tbody>
+  </table></div>
+</section>
+
+<section>
+  <p class="step">Limits</p>
+  <h2>What I could not fully check</h2>
+  <ul class="checks">
+    <li>The data is synthetic. The rules that generated it are not published, so I cannot confirm why fraud depends only on account age, hour and amount, or why the edges are so sharp.</li>
+    <li>Small groups are noisy. For example, the 70+ age group has only a few hundred transactions, so its rates on the dashboard can swing by chance.</li>
+    <li>The score finds 37% of all fraud in High and Very High; about 19% of fraud shows no warning signs at all. No simple rule catches everything.</li>
+  </ul>
+  <p class="note">I used AI (Claude) to draft code and suggest checks. I ran every check on the real data, rejected suggestions that did not hold up (like the address and category signs), and recorded each decision in our team's AI attribution log.</p>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Data: Kaggle, &ldquo;Fraudulent E-Commerce Transactions&rdquo; (synthetic data). An independent student project for BDI 513 at the University of Illinois Urbana-Champaign.</span>
+    <span>&copy; 2026 Lana McKinnon</span>
+  </div>
+</footer>
+</body>
+</html>

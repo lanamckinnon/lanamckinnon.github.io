@@ -101,6 +101,65 @@ p { margin: 0; }
 .card .tags span.hit { background: var(--chip-on); color: var(--chip-on-ink); }
 .next { aspect-ratio: 1 / 1; border: 1px dashed var(--rule); display: grid; place-items: center; color: var(--muted); text-align: center; padding: 2rem; font-size: 0.95rem; background: var(--soft-2); }
 
+/* project cards: one card per project */
+.projects { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.card { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1.1rem; padding: clamp(1rem, 2.5vw, 1.5rem); border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); align-items: start; }
+.card .caption { text-align: left; align-content: start; gap: 0.6rem; }
+.card .caption b { font-size: 1.25rem; }
+.card .caption span { font-size: 0.98rem; line-height: 1.6; }
+.card .tags { justify-content: flex-start; margin-top: 0.4rem; }
+.card-body { display: grid; gap: 0.9rem; min-width: 0; align-content: start; }
+.tile-funnel { background: #3D47A1; }
+.tile-funnel .kicker { color: #C9CFF3; max-width: 62%; }
+.tile-funnel .stats b { color: #FF8A93; }
+.tile-funnel .stats b.hmo { color: #fff; }
+.tile-funnel .stats span { color: #C9CFF3; }
+.tile-funnel .ribbon { position: absolute; top: 0; right: 0; bottom: 0; width: 34%; }
+.tile-funnel .ribbon svg { display: block; width: 100%; height: 100%; }
+.tile-funnel .tile-text { position: relative; max-width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+.tile-funnel h3 { max-width: 62%; }
+.card .tile { padding: 1.25rem; }
+.card .tile h3 { font-size: clamp(1.5rem, 6.5vw, 1.9rem); }
+.tile-funnel h3 { font-size: clamp(1.35rem, 5.6vw, 1.65rem); line-height: 1.08; }
+.tile-funnel .tile-text { gap: 0.8rem; }
+.tile-funnel .stats { gap: 1rem; flex-wrap: nowrap; }
+.tile-funnel .stats b { font-size: 1.35rem; }
+.tile-funnel .stats span { font-size: 0.74rem; display: block; line-height: 1.25; }
+.next { aspect-ratio: auto; padding: 1.25rem; }
+@media (min-width: 721px) {
+  .card .tile { padding: 1.75rem; }
+  .card .tile h3 { font-size: clamp(1.9rem, 3.6vw, 2.7rem); }
+  .tile-funnel h3 { font-size: clamp(1.7rem, 3.2vw, 2.4rem); }
+  .tile-funnel .stats b { font-size: 1.7rem; }
+  .tile-funnel .stats span { font-size: 0.82rem; }
+}
+@media (max-width: 420px) { .tile-funnel .kicker { max-width: 72%; font-size: 0.62rem; letter-spacing: 0.06em; } .card .tile { padding: 1rem; } .tile-funnel .ribbon { width: 26%; } .tile-funnel .stats { flex-wrap: wrap; gap: 0.6rem 1rem; max-width: 66%; } .tile-funnel .stats b { font-size: 1.15rem; } .tile-funnel h3 { max-width: 64%; font-size: 1.3rem; } }
+@media (max-width: 720px) { .card { grid-template-columns: minmax(0, 1fr); } .tile-funnel h3 { max-width: 66%; } }
+
+/* fraud dashboard tile: dashboard's dark blue-gray, four risk-level bars on the shared red scale */
+.tile-fraud { background: #2a3f5f; }
+.tile-fraud .kicker { color: #c9d3e0; max-width: 62%; }
+.tile-fraud .stats b { color: #fc8a6a; }
+.tile-fraud .stats b.low { color: #fff; }
+.tile-fraud .stats span { color: #c9d3e0; }
+.tile-fraud .headrow { display: block; }
+.tile-fraud .bars { grid-row: 2 / 4; grid-column: 2; display: block; width: auto; height: calc(100% - 0.6rem - 0.25em); min-height: 0; margin: 0.6rem 4% 0 0; }
+.tile-fraud .tile-text { position: relative; max-width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 30%; grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; row-gap: 0.4rem; }
+.tile-fraud .kicker { grid-row: 1; grid-column: 1 / -1; }
+.tile-fraud .headrow { grid-row: 3; grid-column: 1 / -1; }
+.tile-fraud .stats { grid-row: 5; grid-column: 1 / -1; }
+.tile-fraud .headrow, .tile-fraud .bars { font-size: clamp(1.35rem, 5.6vw, 1.65rem); }
+.tile-fraud h3 { max-width: 62%; margin: 0; font-size: 1em; line-height: 1.08; }
+.tile-fraud .stats { gap: 1rem; flex-wrap: nowrap; }
+.tile-fraud .stats b { font-size: 1.35rem; }
+.tile-fraud .stats span { font-size: 0.74rem; display: block; line-height: 1.25; }
+@media (min-width: 721px) {
+  .tile-fraud .headrow, .tile-fraud .bars { font-size: clamp(1.7rem, 3.2vw, 2.4rem); }
+  .tile-fraud .stats b { font-size: 1.7rem; }
+  .tile-fraud .stats span { font-size: 0.82rem; }
+}
+@media (max-width: 420px) { .tile-fraud .kicker { max-width: 72%; font-size: 0.62rem; letter-spacing: 0.06em; } .tile-fraud .tile-text { grid-template-columns: minmax(0, 1fr) 26%; } .tile-fraud .stats { flex-wrap: wrap; gap: 0.6rem 1rem; max-width: 66%; } .tile-fraud .stats b { font-size: 1.15rem; } .tile-fraud h3 { max-width: 64%; } .tile-fraud .headrow, .tile-fraud .bars { font-size: 1.3rem; } }
+
 /* about + contact */
 .about { border-top: 1px solid var(--rule); padding-block: clamp(3rem, 7vw, 4.5rem); display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 2rem; }
 .about h2 { font-size: 1.35rem; }
@@ -151,9 +210,10 @@ footer { padding-block: 1.5rem 2.5rem; font-size: 0.8rem; color: var(--muted); t
         <button class="chip" type="button" data-tag="matplotlib" aria-pressed="false">matplotlib</button>
         <button class="chip" type="button" data-tag="Jupyter" aria-pressed="false">Jupyter</button>
         <button class="chip" type="button" data-tag="Git &amp; GitHub" aria-pressed="false">Git &amp; GitHub</button>
-        <button class="chip" type="button" data-tag="HTML/CSS/JS" aria-pressed="false">HTML/CSS/JS</button>
-        <span class="chip learn">SQL</span>
-        <span class="chip learn">BigQuery</span>
+        <button class="chip" type="button" data-tag="SQL" aria-pressed="false">SQL</button>
+        <button class="chip" type="button" data-tag="BigQuery" aria-pressed="false">BigQuery</button>
+        <button class="chip" type="button" data-tag="Plotly" aria-pressed="false">Plotly</button>
+        <button class="chip" type="button" data-tag="Dash" aria-pressed="false">Dash</button>
         <span class="chip learn">Excel</span>
         <span class="chip learn">Tableau</span>
         <span class="chip learn">Power BI</span>
@@ -171,29 +231,91 @@ footer { padding-block: 1.5rem 2.5rem; font-size: 0.8rem; color: var(--muted); t
         <button class="chip" type="button" data-tag="Data storytelling" aria-pressed="false">Data storytelling</button>
         <button class="chip" type="button" data-tag="Mapping" aria-pressed="false">Mapping</button>
         <button class="chip" type="button" data-tag="Validation checks" aria-pressed="false">Validation checks</button>
-        <span class="chip learn">Data modeling</span>
-        <span class="chip learn">Dashboards</span>
+        <button class="chip" type="button" data-tag="Data modeling" aria-pressed="false">Data modeling</button>
+        <button class="chip" type="button" data-tag="ETL pipelines" aria-pressed="false">ETL pipelines</button>
+        <button class="chip" type="button" data-tag="Funnel analysis" aria-pressed="false">Funnel analysis</button>
+        <button class="chip" type="button" data-tag="Business recommendations" aria-pressed="false">Business recommendations</button>
+        <button class="chip" type="button" data-tag="Dashboards" aria-pressed="false">Dashboards</button>
+        <button class="chip" type="button" data-tag="Risk scoring" aria-pressed="false">Risk scoring</button>
+      </div>
+    </div>
+    <div class="chip-row">
+      <span class="label">Industries</span>
+      <div class="chips" data-group="industries">
+        <button class="chip" type="button" data-tag="Healthcare" aria-pressed="false">Healthcare</button>
+        <button class="chip" type="button" data-tag="Health insurance" aria-pressed="false">Health insurance</button>
+        <button class="chip" type="button" data-tag="Retail &amp; e-commerce" aria-pressed="false">Retail &amp; e-commerce</button>
+        <button class="chip" type="button" data-tag="Financial services &amp; payments" aria-pressed="false">Financial services &amp; payments</button>
       </div>
     </div>
     <p class="filter-note" id="filter-note" aria-live="polite"></p>
   </section>
 
   <section class="projects" id="work" aria-label="Projects">
-    <a class="card" href="leverage/" data-tags="Python|pandas|matplotlib|Jupyter|Git &amp; GitHub|HTML/CSS/JS|Data cleaning|Joining large datasets|Exploratory analysis|Statistics|Data visualization|Data storytelling|Mapping|Validation checks">
+    <a class="card" href="leverage/" data-tags="Python|pandas|matplotlib|Jupyter|Git &amp; GitHub|Data cleaning|Joining large datasets|Exploratory analysis|Statistics|Data visualization|Data storytelling|Mapping|Validation checks|Healthcare|Health insurance">
       <div class="tile tile-map">
         <div class="tile-text">
-          <span class="kicker">Health plan prices · Illinois</span>
+          <span class="kicker">Health plan prices · Scrolling data story</span>
           <h3>Who Holds the Leverage?</h3>
         </div>
         <img src="leverage/images/hero_map.png" width="696" height="1190" alt="Map of Illinois with one dot per doctor priced in both the PPO and an HMO, dense around Chicago">
       </div>
+      <div class="card-body">
       <div class="caption">
         <b>Who Holds the Leverage?</b>
-        <span>Same doctors, two plans: when does the PPO pay more than the HMO? A scrolling data story from BCBS of Illinois price transparency files, with a page of checks.</span>
+        <span>I investigated why the same doctor can be paid very different prices depending on whether a patient has a PPO or an HMO, using the negotiated prices that a large Illinois health insurer published under federal price transparency rules. I matched 26,287 providers who are priced in both a PPO and an HMO, so each one is compared against themselves, and built a scrolling data story about what the gaps reveal about bargaining power. For a routine office visit (CPT 99213), the PPO pays one large health system's doctors $150.32 against $103.09 in the HMO, 46% more. Neither plan is simply cheaper, though: the PPO pays more for office visits, the plans pay about the same for a lab panel, and the HMO pays more for brain MRIs. The HMO works like a rate card, with 55% of doctors paid the same $103.09, while higher PPO rates concentrate in the largest health systems. In systems with more than 1,000 doctors, 62% of doctors are paid more in the PPO, against 4% in non-system groups of the same size. Size alone does not explain it, since several equally large systems are paid the same in both plans, so leverage shows up contract by contract. I recommend that insurers benchmark PPO contracts paid well above the standard HMO rate and negotiate services as a bundle, because the same systems that earn more for office visits can be paid less for imaging.</span>
       </div>
       <div class="tags">
-        <span>Python</span><span>pandas</span><span>matplotlib</span><span>Jupyter</span><span>Git &amp; GitHub</span><span>HTML/CSS/JS</span>
-        <span>Data cleaning</span><span>Joining large datasets</span><span>Exploratory analysis</span><span>Statistics</span><span>Data visualization</span><span>Data storytelling</span><span>Mapping</span><span>Validation checks</span>
+        <span>Python</span><span>pandas</span><span>matplotlib</span><span>Jupyter</span><span>Git &amp; GitHub</span>
+        <span>Data cleaning</span><span>Joining large datasets</span><span>Exploratory analysis</span><span>Statistics</span><span>Data visualization</span><span>Data storytelling</span><span>Mapping</span><span>Validation checks</span><span>Healthcare</span><span>Health insurance</span>
+      </div>
+      </div>
+    </a>
+    <a class="card" href="funnel/" data-tags="SQL|BigQuery|Python|pandas|matplotlib|Jupyter|Git &amp; GitHub|Data modeling|ETL pipelines|Data cleaning|Joining large datasets|Exploratory analysis|Statistics|Data visualization|Data storytelling|Funnel analysis|Business recommendations|Validation checks|Retail &amp; e-commerce">
+      <div class="tile tile-funnel">
+        <div class="ribbon" aria-hidden="true">
+          <svg viewBox="0 0 130 300" preserveAspectRatio="xMaxYMid slice" fill="none" stroke-width="24">
+            <path d="M40 -40 C 40 70, 92 100, 64 150" stroke="#FF3C4A"/>
+            <path d="M64 150 C 48 182, 62 212, 90 222" stroke="#FEB2CE"/>
+            <path d="M90 222 C 104 226, 112 240, 106 252" stroke="#00AFE8"/>
+            <path d="M106 252 C 100 264, 112 284, 190 272" stroke="#00BE6A"/>
+          </svg>
+        </div>
+        <div class="tile-text">
+          <span class="kicker">Google Analytics · BigQuery</span>
+          <h3>Mobile Funnel Drop-Off Analysis</h3>
+          <div class="stats"><div><b>0.41%</b><span>mobile conversion</span></div><div><b class="hmo">1.58%</b><span>desktop</span></div></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="caption">
+          <b>Mobile Funnel Drop-Off Analysis</b>
+          <span>My team investigated whether shoppers on mobile drop out of an online store's purchase funnel more often than desktop shoppers, using a year of Google Analytics sample data (Aug 2016 to Jul 2017) from the Google Merchandise Store. We rebuilt the raw BigQuery export as a dimensional model, a fact constellation of several fact tables sharing common dimensions, covering 901,097 sessions, 11,509 orders and about $1.6M in revenue. We then tested the funnel step by step and validated results. Mobile converted at 0.411% of sessions against 1.582% on desktop, and the gap opens after the product page, where mobile loses about two thirds of its sessions at each step. The gap is widening: mobile traffic nearly doubled over the year while its purchase rate stayed flat and desktop's rose. Mobile shoppers drop out mostly on the first two checkout pages, and only 2.38% of mobile cart abandoners later buy, against 10.64% on desktop. We recommend fixing the mobile checkout and testing cart recovery before buying more mobile traffic.</span>
+        </div>
+        <div class="tags">
+          <span>SQL</span><span>BigQuery</span><span>Python</span><span>pandas</span><span>matplotlib</span><span>Jupyter</span><span>Git &amp; GitHub</span><span>Data modeling</span><span>ETL pipelines</span><span>Data cleaning</span><span>Joining large datasets</span><span>Exploratory analysis</span><span>Statistics</span><span>Data visualization</span><span>Data storytelling</span><span>Funnel analysis</span><span>Business recommendations</span><span>Validation checks</span><span>Retail &amp; e-commerce</span>
+        </div>
+      </div>
+    </a>
+    <a class="card" href="fraud/" data-tags="Python|pandas|Plotly|Dash|Jupyter|Git &amp; GitHub|Data cleaning|Exploratory analysis|Statistics|Data visualization|Data storytelling|Dashboards|Risk scoring|Validation checks|Retail &amp; e-commerce|Financial services &amp; payments">
+      <div class="tile tile-fraud">
+        <div class="tile-text">
+          <span class="kicker">E-commerce fraud · Interactive dashboard</span>
+          <div class="headrow">
+            <h3>Where Fraud Hides</h3>
+          </div>
+          <svg class="bars" aria-hidden="true" viewBox="9.5 61.5 105 219" preserveAspectRatio="xMaxYMax meet"><rect x="10" y="272" width="20" height="8" rx="2" fill="#fedccd" stroke="rgba(255,255,255,0.35)" stroke-width="1"/><rect x="38" y="261" width="20" height="19" rx="2" fill="#fcac90" stroke="rgba(255,255,255,0.35)" stroke-width="1"/><rect x="66" y="186" width="20" height="94" rx="2" fill="#e63328" stroke="rgba(255,255,255,0.35)" stroke-width="1"/><rect x="94" y="63" width="20" height="217" rx="2" fill="#6a010d" stroke="rgba(255,255,255,0.35)" stroke-width="1"/></svg>
+          <div class="stats"><div><b>78.9%</b><span>fraud with all 3 warning signs</span></div><div><b class="low">1.5%</b><span>with none</span></div></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="caption">
+          <b>Where Fraud Hides</b>
+          <span>My team built an interactive dashboard to help fraud risk managers see where fraud risk is highest, using 1.5 million synthetic e-commerce transactions from Kaggle (1,496,056 after removing 530 rows with impossible ages, 5.0% labeled fraud). I tested every column for a link to fraud by comparing each group's fraud rate with the overall rate, and only three things mattered: accounts 30 days old or less, purchases between midnight and 5 a.m., and amounts in the top 5% (over $655). Age, product category, payment method and device made no difference; the 30 to 39 age group loses the most money only because it has the most customers. I turned the three warning signs into a simple risk score: transactions with none of the signs were fraud 1.5% of the time, and those with all three were fraud 78.9% of the time. A team that reviewed only transactions with two or more signs would look at fewer than 1 in 20 transactions and still catch 37% of all fraud. To make sure these results weren't a fluke, I set aside half the data and confirmed the rates came out about the same there, and under every dashboard filter. I built the risk score, the checks behind it and the dashboard's layout, and my teammates built the three charts.</span>
+        </div>
+        <div class="tags">
+          <span>Python</span><span>pandas</span><span>Plotly</span><span>Dash</span><span>Jupyter</span><span>Git &amp; GitHub</span><span>Data cleaning</span><span>Exploratory analysis</span><span>Statistics</span><span>Data visualization</span><span>Data storytelling</span><span>Dashboards</span><span>Risk scoring</span><span>Validation checks</span><span>Retail &amp; e-commerce</span><span>Financial services &amp; payments</span>
+        </div>
       </div>
     </a>
     <div class="next" aria-hidden="true"><p>More projects coming soon</p></div>

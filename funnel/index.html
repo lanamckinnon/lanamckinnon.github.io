@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mobile Funnel Drop-Off Analysis</title>
+<meta name="description" content="Why mobile shoppers convert at about a quarter of the desktop rate on an online store, where they leave, and what to fix first. A BigQuery project with a dimensional model, four analyses and a validation suite.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Styled after the BADM 554 final presentation: indigo title, light paper, lavender panels, coral for mobile and indigo for desktop. */
+:root {
+  --paper: #F7F7F7; --ink: #1D1F2B; --muted: #5E6173; --rule: #DADCE8;
+  --indigo: #3D47A1; --indigo-2: #444EA4; --panel: #E0E2F3; --deep: #232865;
+  --coral: #FF3C4A; --pink: #FEB2CE; --orange: #FF9838; --green: #00BE6A; --cyan: #00AFE8; --purple: #886DCA;
+  --on-indigo: #FFFFFF; --on-indigo-muted: #D3D6F0;
+  --body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --text-w: 42rem; --wide-w: 62rem;
+  --sec: clamp(2.5rem, 7vh, 4.25rem);
+  --gutter-l: max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 1rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+a { color: var(--indigo); text-underline-offset: 0.18em; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; border-radius: 2px; }
+h1, h2, h3 { font-family: var(--body); line-height: 1.15; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+ul, ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.45rem; }
+.mono { font-family: var(--mono); font-size: 0.85em; }
+.band { padding-left: var(--gutter-l); padding-right: var(--gutter-r); }
+.col { max-width: var(--text-w); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.wide { max-width: var(--text-w); margin-inline: auto; }
+.chapter { padding-block: var(--sec); border-top: 1px solid var(--rule); }
+.note { font-size: 0.88rem; color: var(--muted); }
+
+/* section headings in the deck's style: uppercase title, then an indigo takeaway line */
+.sec-title { font-size: clamp(1.5rem, 3.6vw, 2.1rem); font-weight: 500; text-transform: uppercase; letter-spacing: 0.01em; }
+.takeaway { color: var(--indigo); font-weight: 700; font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.35; }
+.panel { background: var(--panel); border-radius: 4px; padding: 0.9rem 1.1rem; display: grid; gap: 0.3rem; font-size: 0.95rem; }
+.ptag { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--indigo); }
+.q-title { text-wrap: wrap; max-width: none; text-transform: none; font-weight: 600; font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.25; }
+.q-title .qnum { color: var(--indigo); font-weight: 700; margin-right: 0.2em; }
+.ans-tag { margin-top: 1.25rem; }
+.col .ans-tag { margin: 1.5rem 0 0.25rem; }
+.col .ans-tag + .takeaway { margin-top: 0; }
+.chapter > .col:first-child + .wide { margin-top: 1.5rem; }
+.panel.q { border-left: 5px solid var(--indigo); }
+
+/* header: same dimensions as the Leverage story hero */
+.top { position: relative; background: var(--indigo); color: var(--on-indigo); overflow: hidden; padding-block: clamp(3rem, 8vw, 6rem) clamp(2.5rem, 6vw, 4.5rem); }
+.hero-grid { position: relative; z-index: 1; max-width: 68rem; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 46rem); gap: 0; align-items: center; }
+.back-home { display: inline-block; margin-bottom: 1.5rem; color: var(--on-indigo); font-weight: 600; text-decoration: none; }
+.back-home:hover { text-decoration: underline; }
+.top .eyebrow { color: var(--on-indigo-muted); }
+.top h1 { font-size: clamp(2.8rem, 8vw, 5.6rem); font-weight: 700; letter-spacing: -0.015em; line-height: 1.05; margin-top: 0.4rem; }
+.top .dek { font-size: clamp(1.2rem, 2.4vw, 1.55rem); line-height: 1.4; margin-top: 1.25rem; max-width: 32rem; }
+.top .byline { margin-top: 1.75rem; font-size: 0.95rem; color: var(--on-indigo-muted); }
+.top .byline strong { color: var(--on-indigo); font-weight: 600; }
+.hero-art { position: absolute; top: 0; right: 0; bottom: 0; width: min(46vw, 560px); pointer-events: none; }
+.hero-art svg { display: block; width: 100%; height: 100%; }
+@media (max-width: 760px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } .hero-art { bottom: auto; width: 34vw; max-width: 150px; } .hero-art svg { height: auto; } .top .eyebrow { margin-top: 2.5rem; } }
+
+/* project brief: stacked headings, full-width text, no boxes */
+.brief { max-width: 62rem; margin-inline: auto; }
+.brief-row { padding-block: clamp(1.2rem, 2.6vw, 1.75rem); border-bottom: 1px solid var(--rule); }
+.brief-row:first-child { padding-top: 0; }
+.brief .lab { font-size: clamp(1.15rem, 2vw, 1.4rem); font-weight: 700; color: var(--indigo); margin-bottom: 0.5rem; }
+.brief .q, .brief .a, .brief .data { font-size: clamp(1.1rem, 1.9vw, 1.3rem); font-weight: 400; line-height: 1.55; color: var(--ink); max-width: none; text-wrap: pretty; }
+.brief .a .m { color: var(--coral); }
+.brief .a .d { color: var(--indigo); }
+.qa { background: var(--panel); padding-block: clamp(2.5rem, 6vw, 4.5rem); }
+.qa .brief-row { border-bottom-color: rgba(61,71,161,0.25); padding-block: clamp(1.4rem, 3vw, 2rem); }
+.qa .brief-row:first-child { padding-top: 0; }
+.qa .brief-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.qa .q, .qa .a { color: var(--deep); }
+#brief .brief-row:last-child { border-bottom: 0; }
+.jump { padding-top: 0; }
+.to-top { display: inline-block; margin-bottom: 1rem; font-size: 0.85rem; font-weight: 600; color: var(--indigo); text-decoration: none; }
+.to-top:hover, .to-top:focus-visible { text-decoration: underline; }
+.jump { padding-top: clamp(1.4rem, 3vw, 2rem); }
+.jump .lab { font-size: clamp(1.15rem, 2vw, 1.4rem); font-weight: 700; color: var(--indigo); margin-bottom: 0.75rem; }
+.jump ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2rem; }
+.jump li { border-top: 1px solid var(--rule); }
+.jump a { display: flex; justify-content: space-between; gap: 1rem; padding: 0.8rem 0; color: var(--ink); text-decoration: none; font-weight: 500; }
+.jump a span { color: var(--indigo); font-weight: 700; }
+.jump a:hover, .jump a:focus-visible { color: var(--indigo); }
+@media (max-width: 700px) { .jump ul { grid-template-columns: minmax(0, 1fr); } }
+
+/* charts */
+.chart { margin-top: 1.25rem; display: grid; gap: 1.05rem; padding: 1.1rem 1.25rem 1.25rem; background: #fff; border: 1px solid var(--rule); border-radius: 4px; }
+.legend { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: 0.86rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.sw { display: inline-block; width: 0.85rem; height: 0.85rem; border-radius: 2px; }
+.sw.m, .fill.m { background: var(--coral); }
+.sw.d, .fill.d { background: var(--indigo); }
+.sw.g, .fill.g { background: var(--green); }
+.sw.c, .fill.c { background: var(--cyan); }
+.sw.p, .fill.p { background: var(--pink); }
+.sw.n, .fill.n { background: #9AA0C8; }
+.grp { display: grid; gap: 0.35rem; }
+.glabel { font-weight: 700; font-size: 0.92rem; }
+.row { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr) 4.6rem; gap: 0.6rem; align-items: center; font-size: 0.88rem; }
+.who { color: var(--muted); }
+.track { background: #ECEDF5; border-radius: 2px; height: 1.1rem; overflow: hidden; }
+.fill { height: 100%; }
+.val { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+.chart.wl .row { grid-template-columns: 8.6rem minmax(0, 1fr) 9.4rem; }
+.ctitle { font-size: 0.86rem; color: var(--muted); }
+.stack { display: grid; gap: 0.9rem; }
+.srow { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: 0.6rem; align-items: center; font-size: 0.88rem; }
+.srow .who { color: var(--muted); line-height: 1.25; }
+.who-n { font-size: 0.78rem; }
+.sbar { display: flex; height: 1.9rem; border-radius: 2px; overflow: hidden; background: #ECEDF5; }
+.sbar span { display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 0.8rem; min-width: 0; overflow: hidden; white-space: nowrap; }
+.sbar .c-g { background: var(--green); }
+.sbar .c-n { background: #9AA0C8; }
+.sbar .c-h { background: var(--purple); }
+.sbar .c-a { background: var(--orange); color: #1D1F2B; }
+.sbar .c-o { background: #B9BCD3; color: #1D1F2B; }
+.crow { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem; gap: 0.6rem; align-items: center; font-size: 0.88rem; }
+.track.ref { position: relative; overflow: visible; }
+.ref-line { position: absolute; top: -0.35rem; bottom: -0.35rem; width: 0; border-left: 2px dashed var(--deep); }
+.sw.refsw { background: none; border-left: 2px dashed var(--deep); border-radius: 0; width: 0; height: 0.95rem; }
+.sub { font-size: 0.78rem; color: var(--muted); padding-left: calc(7.2rem + 0.6rem); margin-top: -0.3rem; }
+@media (max-width: 560px) { .srow { grid-template-columns: 1fr; gap: 0.2rem; } .sub { padding-left: 0; } }
+.linechart svg { display: block; width: 100%; max-width: 560px; margin-inline: auto; height: auto; }
+.linechart text { font-family: var(--body); fill: var(--ink); }
+.glance svg { display: block; width: 100%; max-width: 560px; margin-inline: auto; height: auto; }
+.glance text { font-family: var(--body); fill: var(--ink); }
+.glance .val-t { font-size: 14px; font-weight: 700; }
+.glance .cat { font-size: 12px; fill: var(--muted); }
+.glance .axis { stroke: #B9BCD3; stroke-width: 1; }
+.bignum { font-size: clamp(2.6rem, 7vw, 3.6rem); font-weight: 700; color: var(--coral); line-height: 1; }
+.bigrow { display: grid; gap: 0.4rem; margin-top: 1.25rem; margin-bottom: 1.5rem; }
+
+/* tables */
+.table-wrap { overflow-x: auto; margin-top: 1.1rem; border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+caption { text-align: left; padding: 0.8rem 1rem 0.2rem; font-weight: 700; }
+th, td { padding: 0.55rem 1rem; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { font-size: 0.74rem; color: var(--indigo); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; white-space: normal; vertical-align: bottom; background: #F0F1F9; }
+tbody tr:last-child td { border-bottom: 0; }
+table.text td, table.text th { white-space: normal; text-align: left; vertical-align: top; }
+
+/* recommendations */
+.recs { counter-reset: r; list-style: none; padding: 0; display: grid; gap: 1rem; }
+.recs li { counter-increment: r; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.8rem; align-items: start; }
+.recs li::before { content: counter(r); font-weight: 700; font-size: 0.95rem; background: var(--indigo); color: #fff; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; }
+.recs li:nth-child(2)::before { background: var(--coral); }
+.recs li:nth-child(3)::before { background: var(--cyan); }
+.recs li:nth-child(4)::before { background: var(--green); }
+.recs b { display: block; }
+.recs span { font-size: 0.93rem; color: var(--muted); }
+
+/* who did what */
+.roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 0.5rem; }
+.role { background: #fff; border: 1px solid var(--rule); border-top: 5px solid var(--indigo); border-radius: 4px; padding: 1rem 1.1rem; display: grid; gap: 0.5rem; align-content: start; }
+.role.me { border-top-color: var(--coral); }
+.role h3 { font-size: 1.05rem; }
+.role ul { font-size: 0.93rem; }
+@media (max-width: 700px) { .roles { grid-template-columns: 1fr; } }
+
+.etl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; list-style: none; margin: 0; padding: 0; }
+.etl li { background: #F0F1F9; border-radius: 4px; padding: 0.9rem 1rem; display: grid; gap: 0.35rem; align-content: start; }
+.etl .en { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--indigo); color: #fff; font-weight: 700; font-size: 0.85rem; }
+.etl h4 { margin: 0; font-size: 1rem; color: var(--deep); }
+.etl p { margin: 0; font-size: 0.86rem; color: var(--muted); }
+.etl .es { margin-top: 0.3rem; border-top: 1px solid var(--rule); padding-top: 0.4rem; display: grid; }
+.etl .es strong { font-size: 1.35rem; color: var(--coral); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.etl .es span { font-size: 0.8rem; color: var(--muted); }
+.etl-out { background: var(--deep); color: #E8EAF8; border-radius: 4px; padding: 0.8rem 1rem; font-size: 0.86rem; }
+.etl-out b { color: #fff; }
+.tag { display: inline-block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.05rem 0.4rem; border-radius: 3px; background: var(--indigo); color: #fff; margin-right: 0.35rem; }
+@media (max-width: 760px) { .etl { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .sbar .sl { display: none; }
+  .chart.glance, .chart.linechart { overflow-x: auto; }
+  .glance svg, .linechart svg { min-width: 480px; }
+}
+@media (max-width: 700px) {
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack thead { display: none; }
+  table.stack tr { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--rule); }
+  table.stack tbody tr:last-child { border-bottom: 0; }
+  table.stack td { border: 0; padding: 0.15rem 0; }
+  table.stack td:first-child { font-size: 1rem; color: var(--deep); padding-bottom: 0.25rem; }
+  table.stack td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--indigo); margin-top: 0.3rem; }
+}
+/* technical details */
+details { border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
+details + details { margin-top: 0.7rem; }
+summary { cursor: pointer; padding: 0.9rem 1.1rem; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font-family: var(--mono); color: var(--indigo); }
+details[open] > summary::after { content: "\2212"; }
+summary small { font-weight: 400; color: var(--muted); font-size: 0.84rem; margin-left: 0.6rem; }
+.dbody { padding: 0 1.1rem 1.2rem; display: grid; gap: 1rem; }
+pre { margin: 0; background: var(--deep); color: #E8EAF8; border-radius: 4px; padding: 1rem 1.1rem; overflow-x: auto; font-family: var(--mono); font-size: 0.78rem; line-height: 1.55; tab-size: 2; }
+pre .k { color: #8FD3FF; }
+pre .f { color: #FFC27A; }
+pre .s { color: #7FE3B0; }
+pre .n { color: #FEB2CE; }
+.diagram { overflow-x: auto; border: 1px solid var(--rule); border-radius: 4px; background: #fff; padding: 0.5rem; }
+.diagram svg { display: block; min-width: 600px; width: 100%; height: auto; }
+.diagram text { font-family: var(--body); fill: var(--ink); }
+.diagram .fact { fill: var(--indigo); stroke: var(--indigo); }
+.diagram .dim { fill: #fff; stroke: #8C93CC; }
+.diagram .link { stroke: #6A6F8C; stroke-width: 1.5; fill: none; }
+.diagram .t1 { font-size: 13px; font-weight: 700; }
+.diagram .t2 { font-size: 11px; fill: var(--muted); }
+.diagram text.on { fill: #fff; }
+.diagram text.on2 { fill: #D3D6F0; font-size: 11px; }
+
+/* about the author (same as the Leverage page) */
+.about { padding-block: 0 var(--sec); }
+.about-card { max-width: var(--text-w); margin-inline: auto; border-top: 2px solid var(--indigo); padding-top: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.eyebrow { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--indigo); }
+.about-card h2 { font-size: 1.5rem; }
+.about-card p:not(.eyebrow) { font-size: 0.96rem; color: var(--muted); margin-top: 0.4rem; max-width: 40rem; }
+.about-links { display: grid; gap: 0.4rem; font-weight: 600; }
+footer.band { padding-block: 1.5rem 2.5rem; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--rule); }
+footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; }
+
+@media (max-width: 760px) {
+  th, td { padding: 0.5rem 0.7rem; }
+  .row { grid-template-columns: 4.6rem minmax(0, 1fr) 4.2rem; }
+  .chart.wl .row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who val" "track track"; row-gap: 0.15rem; }
+  .chart.wl .who { grid-area: who; } .chart.wl .val { grid-area: val; } .chart.wl .track { grid-area: track; }
+}
+@media (min-width: 1200px) { :root { --text-w: 46rem; } }
+</style>
+</head>
+<body id="top">
+
+<header class="band top">
+  <div class="hero-grid">
+    <div>
+      <a class="back-home" href="../">&larr; Back to portfolio</a>
+      <p class="eyebrow">A team project &middot; Google Analytics sample data in BigQuery</p>
+      <h1>Mobile Funnel Drop&#8209;Off Analysis</h1>
+      <p class="dek">My team rebuilt a year of Google Analytics data as a dimensional model in BigQuery, found where the gap opens, and suggested business actions.</p>
+      <p class="byline">By <strong>Lana McKinnon</strong> and <strong>Ben Crouch</strong> &middot; BADM 554 Enterprise Database Management, University of Illinois Urbana-Champaign</p>
+    </div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <svg viewBox="0 0 500 760" preserveAspectRatio="xMaxYMid slice" fill="none" stroke-width="56">
+      <path d="M110 -40 C 110 100, 190 230, 150 350" stroke="#FF3C4A"/>
+      <path d="M150 350 C 130 430, 220 510, 310 490" stroke="#FEB2CE"/>
+      <path d="M310 490 C 420 465, 390 340, 350 295 C 310 250, 350 190, 420 205" stroke="#00AFE8"/>
+      <path d="M420 205 C 470 212, 510 240, 580 280" stroke="#00BE6A"/>
+    </svg>
+  </div>
+</header>
+
+<main>
+  <section class="band chapter" style="border-top:0" id="brief">
+    <div class="brief">
+      <div class="brief-row"><p class="lab">Summary</p><p class="q">My team investigated whether shoppers on mobile drop out of an online store's purchase funnel more often than desktop shoppers, using a year of Google Analytics sample data (Aug 2016 to Jul 2017) from the Google Merchandise Store. We rebuilt the raw BigQuery export as a dimensional model, a fact constellation of several fact tables sharing common dimensions, covering 901,097 sessions, 11,509 orders and about $1.6M in revenue. We then tested the funnel step by step and validated results.</p></div>
+      <div class="brief-row"><p class="lab">Data</p><p class="data"><span class="mono">bigquery-public-data.google_analytics_sample</span>, rebuilt as the <span class="mono">funnel_analysis</span> dataset in BigQuery: 901,097 sessions, 11,509 orders and $1,613,931.24 in revenue, from Aug 1 2016 to Jul 31 2017.</p></div>
+    </div>
+  </section>
+
+  <section class="band qa" id="question">
+    <div class="brief">
+      <div class="brief-row"><p class="lab">Stakeholder Question</p><p class="q">Does the drop-off rate differ between mobile and desktop across the ecommerce funnel (product view, add to cart, checkout, purchase), and what should the business do about it?</p></div>
+      <div class="brief-row"><p class="lab">Answer</p><p class="a">Mobile converted at <span class="m">0.411%</span> of sessions against <span class="d">1.582%</span> on desktop, and the gap opens after the product page, where mobile loses about two thirds of its sessions at each step. The gap is widening: mobile traffic nearly doubled over the year while its purchase rate stayed flat and desktop&#39;s rose. Mobile shoppers drop out mostly on the first two checkout pages, and only 2.38% of mobile cart abandoners later buy, against 10.64% on desktop. We recommend fixing the mobile checkout and testing cart recovery before buying more mobile traffic.</p></div>
+    </div>
+  </section>
+
+  <section class="band chapter" style="border-top:0">
+    <div class="brief">
+      <nav class="jump" aria-label="Jump to section to learn more">
+        <p class="lab">Jump to Section to Learn More</p>
+        <ul>
+          <li><a href="#q1">Q1 &middot; Is the gap real? <span aria-hidden="true">&darr;</span></a></li>
+          <li><a href="#q2">Q2 &middot; Is it changing? <span aria-hidden="true">&darr;</span></a></li>
+          <li><a href="#q3">Q3 &middot; Which traffic earns its spot? <span aria-hidden="true">&darr;</span></a></li>
+          <li><a href="#q4">Q4 &middot; Where does checkout leak? <span aria-hidden="true">&darr;</span></a></li>
+          <li><a href="#recommendations">Recommended Actions <span aria-hidden="true">&darr;</span></a></li>
+          <li><a href="#technical">Technical details <span aria-hidden="true">&darr;</span></a></li>
+          <li><a href="#roles">Who did what <span aria-hidden="true">&darr;</span></a></li>
+        </ul>
+      </nav>
+    </div>
+  </section>
+
+  <section class="band chapter" id="q1">
+    <div class="col">
+      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
+      <h2 class="sec-title q-title"><span class="qnum">Q1 &middot;</span> Does the funnel drop-off rate differ between mobile and desktop, and at which steps?</h2>
+      <p class="ptag ans-tag">Answer</p>
+      <p class="takeaway">Yes. Mobile trails desktop at every step from product detail onward, and the gap grows the closer shoppers get to paying.</p>
+    </div>
+    <div class="col" style="margin-top:2rem">
+      <h3>Mobile falls further behind at every step after product detail</h3>
+      <p>Mobile loses roughly two thirds of its sessions at each step after add to cart (about 68% at cart to checkout and again at checkout to purchase), against 52% and 46% on desktop. The differences at all three steps after product detail are statistically significant (z of 29.8, 26.4 and 21.8). Only 0.41% of mobile sessions end in a purchase (854 of 208,000), against 1.58% on desktop (10,487 of 662,737).</p>
+    </div>
+    <div class="wide">
+      <figure style="margin:0" class="chart glance">
+        <p class="ctitle"><b>Share of sessions that move on to the next funnel step</b></p>
+        <svg viewBox="0 0 520 330" role="img" aria-label="Column chart of the share of sessions that continue to the next funnel step. Desktop: 14.2, 42.8, 47.7 and 54.5 percent. Mobile: 12.4, 32.5, 31.9 and 32.0 percent."><rect x="150" y="10" width="12" height="12" fill="#3D47A1"/><text x="168" y="21" font-size="13">Desktop</text><rect x="240" y="10" width="12" height="12" fill="#FF3C4A"/><text x="258" y="21" font-size="13">Mobile</text><line class="axis" x1="10" y1="270" x2="510" y2="270"/><rect x="34" y="222.7" width="44" height="47.3" fill="#3D47A1"/><text class="val-t" x="56" y="216.7" text-anchor="middle">14.2%</text><rect x="82" y="228.7" width="44" height="41.3" fill="#FF3C4A"/><text class="val-t" x="104" y="222.7" text-anchor="middle">12.4%</text><text class="cat" x="80" y="290" text-anchor="middle">Session to</text><text class="cat" x="80" y="305" text-anchor="middle">product view</text><rect x="154" y="127.3" width="44" height="142.7" fill="#3D47A1"/><text class="val-t" x="176" y="121.3" text-anchor="middle">42.8%</text><rect x="202" y="161.7" width="44" height="108.3" fill="#FF3C4A"/><text class="val-t" x="224" y="155.7" text-anchor="middle">32.5%</text><text class="cat" x="200" y="290" text-anchor="middle">Product view</text><text class="cat" x="200" y="305" text-anchor="middle">to cart</text><rect x="274" y="111.0" width="44" height="159.0" fill="#3D47A1"/><text class="val-t" x="296" y="105.0" text-anchor="middle">47.7%</text><rect x="322" y="163.7" width="44" height="106.3" fill="#FF3C4A"/><text class="val-t" x="344" y="157.7" text-anchor="middle">31.9%</text><text class="cat" x="320" y="290" text-anchor="middle">Cart to</text><text class="cat" x="320" y="305" text-anchor="middle">checkout</text><rect x="394" y="88.3" width="44" height="181.7" fill="#3D47A1"/><text class="val-t" x="416" y="82.3" text-anchor="middle">54.5%</text><rect x="442" y="163.3" width="44" height="106.7" fill="#FF3C4A"/><text class="val-t" x="464" y="157.3" text-anchor="middle">32.0%</text><text class="cat" x="440" y="290" text-anchor="middle">Checkout to</text><text class="cat" x="440" y="305" text-anchor="middle">purchase</text></svg>
+      </figure>
+      <div class="table-wrap">
+        <table>
+          <caption>Sessions reaching each step, full year</caption>
+          <thead><tr><th>Device</th><th>Sessions</th><th>Product detail</th><th>Add to cart</th><th>Checkout</th><th>Purchase</th><th>Purchase rate</th></tr></thead>
+          <tbody>
+            <tr><td>Mobile</td><td>208,000</td><td>25,760</td><td>8,366</td><td>2,670</td><td>854</td><td>0.411%</td></tr>
+            <tr><td>Desktop</td><td>662,737</td><td>94,361</td><td>40,343</td><td>19,252</td><td>10,487</td><td>1.582%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:0.8rem">Tablet (30,360 sessions) is left out of this table. Steps are counted from separate hits, so read the bars as ratios of counts, not a strict path.</p>
+    </div>
+  </section>
+
+  <section class="band chapter" id="q2">
+    <div class="col">
+      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
+      <h2 class="sec-title q-title"><span class="qnum">Q2 &middot;</span> Is the mobile vs desktop conversion gap widening or narrowing over the sample period?</h2>
+      <p class="ptag ans-tag">Answer</p>
+      <p class="takeaway">Widening. Mobile traffic nearly doubled, but its purchase rate stayed flat while desktop's rose.</p>
+    </div>
+    <div class="col" style="margin-top:2rem">
+      <h3>Mobile traffic grew, but its conversion did not</h3>
+      <p>Mobile sessions nearly doubled (index 100 to 191) while the mobile purchase rate ended slightly lower (index 89). Mobile's share of buyers can grow with traffic, but not because mobile converts better.</p>
+    </div>
+    <div class="wide">
+      <figure style="margin:0" class="chart linechart"><p class="ctitle"><b>Mobile traffic grew; mobile conversion did not</b></p><svg viewBox="0 0 610 320" role="img" aria-label="Line chart indexed to August 2016 equals 100. Mobile sessions rise to 191 by July 2017. Mobile purchase rate ends at 89, near its starting level."><line x1="130" y1="12" x2="160" y2="12" stroke="#FF3C4A" stroke-width="3"/><circle cx="145" cy="12" r="4.5" fill="#FF3C4A"/><text x="168" y="17" font-size="13">Mobile sessions</text><line x1="300" y1="12" x2="330" y2="12" stroke="#FF3C4A" stroke-width="3" stroke-dasharray="6 4"/><circle cx="315" cy="12" r="4.5" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><text x="338" y="17" font-size="13">Mobile purchase rate</text><line x1="70" y1="270.0" x2="540" y2="270.0" stroke="#E3E4EE" stroke-width="1"/><text x="62" y="274.0" font-size="12" text-anchor="end" style="fill:#5E6173">0</text><line x1="70" y1="210.0" x2="540" y2="210.0" stroke="#E3E4EE" stroke-width="1"/><text x="62" y="214.0" font-size="12" text-anchor="end" style="fill:#5E6173">50</text><line x1="70" y1="150.0" x2="540" y2="150.0" stroke="#B9BCD3" stroke-width="1.5"/><text x="62" y="154.0" font-size="12" text-anchor="end" style="fill:#5E6173">100</text><line x1="70" y1="90.0" x2="540" y2="90.0" stroke="#E3E4EE" stroke-width="1"/><text x="62" y="94.0" font-size="12" text-anchor="end" style="fill:#5E6173">150</text><line x1="70" y1="30.0" x2="540" y2="30.0" stroke="#E3E4EE" stroke-width="1"/><text x="62" y="34.0" font-size="12" text-anchor="end" style="fill:#5E6173">200</text><text x="70.0" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Aug</text><text x="112.7" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Sep</text><text x="155.5" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Oct</text><text x="198.2" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Nov</text><text x="240.9" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Dec</text><text x="283.6" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Jan</text><text x="326.4" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Feb</text><text x="369.1" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Mar</text><text x="411.8" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Apr</text><text x="454.5" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">May</text><text x="497.3" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Jun</text><text x="540.0" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Jul</text><text x="70.0" y="308" font-size="11" text-anchor="middle" style="fill:#5E6173">2016</text><text x="283.6" y="308" font-size="11" text-anchor="middle" style="fill:#5E6173">2017</text><polyline points="70.0,150.0 112.7,153.6 155.5,145.7 198.2,151.9 240.9,123.4 283.6,161.7 326.4,167.3 369.1,179.0 411.8,174.2 454.5,164.3 497.3,175.1 540.0,163.1" fill="none" stroke="#FF3C4A" stroke-width="3" stroke-dasharray="6 4"/><polyline points="70.0,150.0 112.7,150.9 155.5,119.9 198.2,112.0 240.9,75.4 283.6,87.8 326.4,106.4 369.1,88.2 411.8,75.1 454.5,85.9 497.3,81.8 540.0,40.5" fill="none" stroke="#FF3C4A" stroke-width="3"/><circle cx="70.0" cy="150.0" r="4" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><circle cx="112.7" cy="153.6" r="4" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><circle cx="155.5" cy="145.7" r="4" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><circle cx="198.2" cy="151.9" r="4" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><circle cx="240.9" cy="123.4" r="4" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><circle cx="283.6" cy="161.7" r="4" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><circle cx="326.4" cy="167.3" r="4" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><circle cx="369.1" cy="179.0" r="4" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><circle cx="411.8" cy="174.2" r="4" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><circle cx="454.5" cy="164.3" r="4" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><circle cx="497.3" cy="175.1" r="4" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><circle cx="540.0" cy="163.1" r="4" fill="#fff" stroke="#FF3C4A" stroke-width="2.5"/><circle cx="70.0" cy="150.0" r="4" fill="#FF3C4A"/><circle cx="112.7" cy="150.9" r="4" fill="#FF3C4A"/><circle cx="155.5" cy="119.9" r="4" fill="#FF3C4A"/><circle cx="198.2" cy="112.0" r="4" fill="#FF3C4A"/><circle cx="240.9" cy="75.4" r="4" fill="#FF3C4A"/><circle cx="283.6" cy="87.8" r="4" fill="#FF3C4A"/><circle cx="326.4" cy="106.4" r="4" fill="#FF3C4A"/><circle cx="369.1" cy="88.2" r="4" fill="#FF3C4A"/><circle cx="411.8" cy="75.1" r="4" fill="#FF3C4A"/><circle cx="454.5" cy="85.9" r="4" fill="#FF3C4A"/><circle cx="497.3" cy="81.8" r="4" fill="#FF3C4A"/><circle cx="540.0" cy="40.5" r="4" fill="#FF3C4A"/><text x="550.0" y="45.5" font-size="14" font-weight="700" style="fill:#FF3C4A">191</text><text x="550.0" y="168.1" font-size="14" font-weight="700" style="fill:#FF3C4A">89</text><text x="540" y="144.0" font-size="11" text-anchor="end" style="fill:#5E6173">Aug 2016 = 100</text></svg></figure>
+    </div>
+    <div class="col" style="margin-top:2rem">
+      <h3>The gap is widening because desktop improved</h3>
+      <p>Mobile's purchase rate as a share of desktop's fell from 0.254 in Aug 2016 to a peak of 0.507 in Nov 2016, then to 0.169 to 0.196 in spring and summer 2017. A trend test over the 12 months found a significant downward slope (t = -2.69), and the gap in percentage points grew significantly (t = 2.71). The cause is desktop: its rate rose from 0.87% in November to 2.3% in May while the mobile rate stayed between 0.34% and 0.55%.</p>
+    </div>
+    <div class="wide">
+      <figure style="margin:0" class="chart linechart"><p class="ctitle"><b>Monthly purchase rate, mobile vs desktop</b></p><svg viewBox="0 0 610 320" role="img" aria-label="Line chart of monthly purchase rate, August 2016 to July 2017. Mobile stays between 0.34 and 0.55 percent, from 0.45 in August to 0.40 in July. Desktop ranges from 0.87 percent in November to 2.32 percent in May, and is 1.76 percent in August and 2.03 percent in July."><line x1="150" y1="12" x2="180" y2="12" stroke="#FF3C4A" stroke-width="3"/><circle cx="165" cy="12" r="4.5" fill="#FF3C4A"/><text x="188" y="17" font-size="13">Mobile</text><line x1="270" y1="12" x2="300" y2="12" stroke="#3D47A1" stroke-width="3" stroke-dasharray="6 4"/><circle cx="285" cy="12" r="4.5" fill="#3D47A1"/><text x="308" y="17" font-size="13">Desktop</text><line x1="70" y1="270.0" x2="570" y2="270.0" stroke="#E3E4EE" stroke-width="1"/><text x="62" y="274.0" font-size="12" text-anchor="end" style="fill:#5E6173">0.0%</text><line x1="70" y1="222.0" x2="570" y2="222.0" stroke="#E3E4EE" stroke-width="1"/><text x="62" y="226.0" font-size="12" text-anchor="end" style="fill:#5E6173">0.5%</text><line x1="70" y1="174.0" x2="570" y2="174.0" stroke="#E3E4EE" stroke-width="1"/><text x="62" y="178.0" font-size="12" text-anchor="end" style="fill:#5E6173">1.0%</text><line x1="70" y1="126.0" x2="570" y2="126.0" stroke="#E3E4EE" stroke-width="1"/><text x="62" y="130.0" font-size="12" text-anchor="end" style="fill:#5E6173">1.5%</text><line x1="70" y1="78.0" x2="570" y2="78.0" stroke="#E3E4EE" stroke-width="1"/><text x="62" y="82.0" font-size="12" text-anchor="end" style="fill:#5E6173">2.0%</text><line x1="70" y1="30.0" x2="570" y2="30.0" stroke="#E3E4EE" stroke-width="1"/><text x="62" y="34.0" font-size="12" text-anchor="end" style="fill:#5E6173">2.5%</text><text x="70.0" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Aug</text><text x="115.5" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Sep</text><text x="160.9" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Oct</text><text x="206.4" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Nov</text><text x="251.8" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Dec</text><text x="297.3" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Jan</text><text x="342.7" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Feb</text><text x="388.2" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Mar</text><text x="433.6" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Apr</text><text x="479.1" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">May</text><text x="524.5" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Jun</text><text x="570.0" y="290" font-size="12" text-anchor="middle" style="fill:#5E6173">Jul</text><text x="70.0" y="308" font-size="11" text-anchor="middle" style="fill:#5E6173">2016</text><text x="297.3" y="308" font-size="11" text-anchor="middle" style="fill:#5E6173">2017</text><polyline points="70.0,101.0 115.5,134.1 160.9,175.2 206.4,186.7 251.8,56.2 297.3,134.8 342.7,128.6 388.2,110.3 433.6,90.0 479.1,46.9 524.5,72.6 570.0,75.0" fill="none" stroke="#3D47A1" stroke-width="3" stroke-dasharray="6 4"/><polyline points="70.0,227.1 115.5,228.3 160.9,225.6 206.4,227.8 251.8,217.6 297.3,231.2 342.7,233.2 388.2,237.5 433.6,235.7 479.1,232.2 524.5,236.0 570.0,231.8" fill="none" stroke="#FF3C4A" stroke-width="3"/><circle cx="70.0" cy="101.0" r="4" fill="#3D47A1"/><circle cx="115.5" cy="134.1" r="4" fill="#3D47A1"/><circle cx="160.9" cy="175.2" r="4" fill="#3D47A1"/><circle cx="206.4" cy="186.7" r="4" fill="#3D47A1"/><circle cx="251.8" cy="56.2" r="4" fill="#3D47A1"/><circle cx="297.3" cy="134.8" r="4" fill="#3D47A1"/><circle cx="342.7" cy="128.6" r="4" fill="#3D47A1"/><circle cx="388.2" cy="110.3" r="4" fill="#3D47A1"/><circle cx="433.6" cy="90.0" r="4" fill="#3D47A1"/><circle cx="479.1" cy="46.9" r="4" fill="#3D47A1"/><circle cx="524.5" cy="72.6" r="4" fill="#3D47A1"/><circle cx="570.0" cy="75.0" r="4" fill="#3D47A1"/><circle cx="70.0" cy="227.1" r="4" fill="#FF3C4A"/><circle cx="115.5" cy="228.3" r="4" fill="#FF3C4A"/><circle cx="160.9" cy="225.6" r="4" fill="#FF3C4A"/><circle cx="206.4" cy="227.8" r="4" fill="#FF3C4A"/><circle cx="251.8" cy="217.6" r="4" fill="#FF3C4A"/><circle cx="297.3" cy="231.2" r="4" fill="#FF3C4A"/><circle cx="342.7" cy="233.2" r="4" fill="#FF3C4A"/><circle cx="388.2" cy="237.5" r="4" fill="#FF3C4A"/><circle cx="433.6" cy="235.7" r="4" fill="#FF3C4A"/><circle cx="479.1" cy="232.2" r="4" fill="#FF3C4A"/><circle cx="524.5" cy="236.0" r="4" fill="#FF3C4A"/><circle cx="570.0" cy="231.8" r="4" fill="#FF3C4A"/><text x="70.0" y="249.1" font-size="13" font-weight="700" text-anchor="middle" style="fill:#FF3C4A">0.45%</text><text x="251.8" y="207.6" font-size="13" font-weight="700" text-anchor="middle" style="fill:#FF3C4A">0.55%</text><text x="388.2" y="259.5" font-size="13" font-weight="700" text-anchor="middle" style="fill:#FF3C4A">0.34%</text><text x="570.0" y="253.8" font-size="13" font-weight="700" text-anchor="middle" style="fill:#FF3C4A">0.40%</text><text x="76.0" y="91.0" font-size="13" font-weight="700" text-anchor="start" style="fill:#3D47A1">1.76%</text><text x="206.4" y="208.7" font-size="13" font-weight="700" text-anchor="middle" style="fill:#3D47A1">0.87%</text><text x="479.1" y="36.9" font-size="13" font-weight="700" text-anchor="middle" style="fill:#3D47A1">2.32%</text><text x="570.0" y="65.0" font-size="13" font-weight="700" text-anchor="middle" style="fill:#3D47A1">2.03%</text></svg></figure>
+      <div class="panel" style="margin-top:1.25rem"><p class="ptag">So what</p><p>Buying more mobile traffic adds sessions, not orders at the same rate. The count of mobile buyers per desktop buyer (0.054 to 0.103) shows no significant trend (t = 1.15), so the extra traffic is not turning into a bigger share of buyers.</p></div>
+    </div>
+  </section>
+
+  <section class="band chapter" id="q3">
+    <div class="col">
+      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
+      <h2 class="sec-title q-title"><span class="qnum">Q3 &middot;</span> Which channels, campaigns and landing pages earn their spot, and does product mix explain the revenue gap?</h2>
+      <p class="ptag ans-tag">Answer</p>
+      <p class="takeaway">Paid search and two AdWords campaigns convert best, YouTube sends visitors who do not buy, no landing page category beats the homepage on mobile, and what people buy does not explain the mobile gap.</p>
+      <h3 style="margin-top:0.75rem">Paid search earns its spot at checkout for first-time visitors</h3>
+      <p>Among first-time mobile visitors who reach checkout, paid search (Google cpc) completes the purchase 56.4% of the time, against 26.6% for direct and 25.3% for organic. Treat it as a lead: paid search rests on only 55 visitors and the sample has no cost data.</p>
+    </div>
+    <div class="wide">
+      <div class="chart">
+<p class="ctitle">Of first-time mobile visitors who reach checkout, how many complete the purchase?</p>
+<p class="legend"><span><i class="sw" style="background:#00BE6A"></i>Complete the purchase</span><span><i class="sw" style="background:#9AA0C8"></i>Leave without buying</span></p>
+<div class="stack">
+<div class="srow"><span class="who">Paid search<br><span class="who-n">55 visitors</span></span><div class="sbar"><span class="c-g" style="width:56.4%">56.4% buy</span><span class="c-n" style="width:43.6%">43.6% leave</span></div></div>
+<div class="srow"><span class="who">Direct<br><span class="who-n">1,064 visitors</span></span><div class="sbar"><span class="c-g" style="width:26.6%">26.6%</span><span class="c-n" style="width:73.4%">73.4% leave</span></div></div>
+<div class="srow"><span class="who">Organic<br><span class="who-n">588 visitors</span></span><div class="sbar"><span class="c-g" style="width:25.3%">25.3%</span><span class="c-n" style="width:74.7%">74.7% leave</span></div></div>
+<div class="srow"><span class="who">YouTube<br><span class="who-n">17 visitors</span></span><div class="sbar"><span class="c-g" style="width:5.9%">5.9%</span><span class="c-n" style="width:94.1%">94.1% leave</span></div></div>
+</div></div>
+    </div>
+    <div class="col" style="margin-top:1.25rem">
+      <p><b>YouTube</b> is the opposite case: of 15,692 first-time mobile visitors, only 17 reached checkout, and 1 bought.</p>
+      <h3 style="margin-top:1.75rem">Two AdWords campaigns earn their spot</h3>
+      <p>The two largest AdWords campaigns convert at 1.26% and 1.07% of sessions, about 2.6 to 3.1 times the 0.41% mobile average.</p>
+    </div>
+    <div class="wide">
+      <div class="chart">
+<p class="ctitle"><b>Share of mobile sessions that end in a purchase, by campaign</b></p>
+<p class="legend"><span><i class="sw refsw"></i>All mobile sessions: 0.41%</span></p>
+<div class="grp"><p class="glabel">AW - Dynamic Search Ads Whole Site (2,452 sessions)</p><div class="crow"><div class="track ref"><div class="fill g" style="width:84.0%"></div><span class="ref-line" style="left:27.3%"></span></div><span class="val">1.26% (3.1x)</span></div></div>
+<div class="grp"><p class="glabel">AW - Accessories (2,347 sessions)</p><div class="crow"><div class="track ref"><div class="fill g" style="width:71.3%"></div><span class="ref-line" style="left:27.3%"></span></div><span class="val">1.07% (2.6x)</span></div></div>
+<div class="grp"><p class="glabel">Data Share Promo (affiliate) (1,356 sessions)</p><div class="crow"><div class="track ref"><div class="fill n" style="width:10.0%"></div><span class="ref-line" style="left:27.3%"></span></div><span class="val">0.15% (0.4x)</span></div></div>
+</div>
+      <p class="note" style="margin-top:0.8rem">Only 3.0% of mobile sessions carry a campaign tag, so this covers a small slice of mobile traffic. Campaigns with fewer than 50 sessions are left out.</p>
+    </div>
+    <div class="col" style="margin-top:1.75rem">
+      <h3 style="margin-top:1.5rem">On mobile, no category page beats the homepage</h3>
+      <p>For traffic the site controls (paid search, affiliates, display and social), we compared the purchase rate of sessions that land on a category page with sessions that land on the homepage. On mobile, none beat the homepage reliably. For paid search, only three product categories had enough traffic to compare (at least 100 sessions), and none was significantly different from the 0.81% homepage rate: apparel 0.96% (4 purchases), drinkware 1.00% (1 purchase) and bags 0.00% (0 purchases). On mobile social, electronics looked significant, but it rests on a single purchase against a homepage rate near zero, so we do not trust it. Mobile display and affiliates have too little traffic off the homepage to compare.</p>
+      </div>
+    <div class="wide">
+      <div class="chart">
+<p class="ctitle"><b>Mobile paid search: purchases by landing page</b></p>
+<div class="grp"><p class="glabel">Homepage (8,131 sessions)</p><div class="crow"><div class="track"><div class="fill d" style="width:100.0%"></div></div><span class="val">66 purchases</span></div></div>
+<div class="grp"><p class="glabel">Apparel page (418 sessions)</p><div class="crow"><div class="track"><div class="fill n" style="width:6.1%"></div></div><span class="val">4 purchases</span></div></div>
+<div class="grp"><p class="glabel">Drinkware page (100 sessions)</p><div class="crow"><div class="track"><div class="fill n" style="width:1.5%"></div></div><span class="val">1 purchase</span></div></div>
+<div class="grp"><p class="glabel">Bags page (108 sessions)</p><div class="crow"><div class="track"><div class="fill n" style="width:0.0%"></div></div><span class="val">0 purchases</span></div></div>
+</div>
+      <p class="note" style="margin-top:0.8rem">Heavy buyers removed. Only product categories with at least 100 sessions are shown. None is significantly different from the homepage, and each rests on 0 to 4 purchases, against 66 for the homepage.</p>
+    </div>
+    <div class="col" style="margin-top:1.75rem">
+      <h3>Product mix does not explain the gap</h3>
+      <p>Mobile and desktop buy the same two categories. Home and Apparel make up 88% to 97% of revenue in every channel on both devices. The difference is how much each purchasing session spends: in the same channel and category, mobile shoppers spend 33% to 83% of the desktop amount, about half for direct traffic.</p>
+      <p>Mobile and desktop shoppers buy the same products, so the revenue gap comes from how much they spend per purchase, not from what they buy.</p>
+    </div>
+    <div class="wide">
+      <div class="chart">
+<p class="ctitle">Direct traffic revenue mix: the same two categories on both devices</p>
+<p class="legend"><span><i class="sw" style="background:#886DCA"></i>Home</span><span><i class="sw" style="background:#FF9838"></i>Apparel</span><span><i class="sw" style="background:#B9BCD3"></i>Other</span></p>
+<div class="stack">
+<div class="srow"><span class="who">Desktop</span><div class="sbar"><span class="c-h" style="width:62.4%"><b class="sl">Home </b>62.4%</span><span class="c-a" style="width:27.1%"><b class="sl">Apparel </b>27.1%</span><span class="c-o" style="width:10.5%"></span></div></div>
+<div class="srow"><span class="who">Mobile</span><div class="sbar"><span class="c-h" style="width:66.6%"><b class="sl">Home </b>66.6%</span><span class="c-a" style="width:21.9%"><b class="sl">Apparel </b>21.9%</span><span class="c-o" style="width:11.5%"></span></div></div>
+</div></div>
+      <div class="chart wl">
+<p class="ctitle">Revenue per purchasing session in the same channel and category (heavy buyers removed), dollars</p>
+<p class="legend"><span><i class="sw m"></i>Mobile</span><span><i class="sw d"></i>Desktop</span></p>
+<div class="grp"><p class="glabel">Direct, Home: mobile spends 51% of desktop</p>
+<div class="row"><span class="who">Mobile</span><div class="track"><div class="fill m" style="width:48.7%"></div></div><span class="val">$87.58</span></div>
+<div class="row"><span class="who">Desktop</span><div class="track"><div class="fill d" style="width:95.5%"></div></div><span class="val">$171.86</span></div>
+</div>
+<div class="grp"><p class="glabel">Direct, Apparel: 50%</p>
+<div class="row"><span class="who">Mobile</span><div class="track"><div class="fill m" style="width:26.4%"></div></div><span class="val">$47.51</span></div>
+<div class="row"><span class="who">Desktop</span><div class="track"><div class="fill d" style="width:53.2%"></div></div><span class="val">$95.79</span></div>
+</div>
+<div class="grp"><p class="glabel">Organic, Home: 33%</p>
+<div class="row"><span class="who">Mobile</span><div class="track"><div class="fill m" style="width:15.6%"></div></div><span class="val">$28.15</span></div>
+<div class="row"><span class="who">Desktop</span><div class="track"><div class="fill d" style="width:47.6%"></div></div><span class="val">$85.68</span></div>
+</div>
+<div class="grp"><p class="glabel">Organic, Apparel: 65%</p>
+<div class="row"><span class="who">Mobile</span><div class="track"><div class="fill m" style="width:22.4%"></div></div><span class="val">$40.31</span></div>
+<div class="row"><span class="who">Desktop</span><div class="track"><div class="fill d" style="width:34.4%"></div></div><span class="val">$62.00</span></div>
+</div>
+<div class="grp"><p class="glabel">Paid search, Home: 53%</p>
+<div class="row"><span class="who">Mobile</span><div class="track"><div class="fill m" style="width:21.5%"></div></div><span class="val">$38.69</span></div>
+<div class="row"><span class="who">Desktop</span><div class="track"><div class="fill d" style="width:40.7%"></div></div><span class="val">$73.30</span></div>
+</div>
+<div class="grp"><p class="glabel">Paid search, Apparel: 83%</p>
+<div class="row"><span class="who">Mobile</span><div class="track"><div class="fill m" style="width:29.6%"></div></div><span class="val">$53.25</span></div>
+<div class="row"><span class="who">Desktop</span><div class="track"><div class="fill d" style="width:35.4%"></div></div><span class="val">$63.80</span></div>
+</div>
+</div>
+    </div>
+  </section>
+
+  <section class="band chapter" id="q4">
+    <div class="col">
+      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
+      <h2 class="sec-title q-title"><span class="qnum">Q4 &middot;</span> Where do mobile shoppers drop out, does cart size explain it, and how can we recover them?</h2>
+      <p class="ptag ans-tag">Answer</p>
+      <p class="takeaway">On the first two checkout pages. Cart size does not explain it, and few abandoners come back to buy.</p>
+      <h3>Mobile shoppers leave on the first two checkout pages</h3>
+      <p>For each abandoned mobile session we took the last checkout page it reached, then divided by every mobile session that touched that page.</p>
+    </div>
+    <div class="wide">
+      <div class="chart">
+<p class="ctitle">Share of mobile sessions that reached the page and then left without buying</p>
+<div class="grp"><p class="glabel">/yourinfo.html (2,439 mobile sessions reached it)</p>
+<div class="row"><span class="who">Mobile</span><div class="track"><div class="fill m" style="width:47.6%"></div></div><span class="val">47.6%</span></div>
+</div>
+<div class="grp"><p class="glabel">/payment.html (1,573)</p>
+<div class="row"><span class="who">Mobile</span><div class="track"><div class="fill m" style="width:38.1%"></div></div><span class="val">38.1%</span></div>
+</div>
+<div class="grp"><p class="glabel">/revieworder.html (503)</p>
+<div class="row"><span class="who">Mobile</span><div class="track"><div class="fill m" style="width:11.1%"></div></div><span class="val">11.1%</span></div>
+</div>
+</div>
+    </div>
+    <div class="col" style="margin-top:2rem">
+      <h3>Does cart size explain it?</h3>
+      <p>No. Bigger carts finish checkout more often on both devices, so a store with many small carts would convert worse. But mobile trails desktop in every cart-size bucket with product data, and the gap is widest on big carts: at $200 and up, mobile completes 53.8% of checkouts against 70.5% on desktop. On mobile the rate climbs from 11.4% under $5 to 29.2% at $15 to $25 and 40.6% at $25 to $50.</p>
+    </div>
+    <div class="wide"><figure style="margin:0" class="chart linechart"><p class="ctitle">Checkout completion by cart size: bigger carts finish more often, but mobile stays below desktop</p><svg viewBox="0 0 610 330" role="img" aria-label="Line chart of checkout completion by cart size. Mobile: 11.4 percent under 5 dollars, 29.2 from 15 to 25, 40.6 from 25 to 50 and 53.8 at 200 and up. Desktop: 12.3 percent under 5 dollars and 70.5 at 200 and up."><line x1="130" y1="12" x2="160" y2="12" stroke="#FF3C4A" stroke-width="3"/><circle cx="145" cy="12" r="4.5" fill="#FF3C4A"/><text x="168" y="17" font-size="13">Mobile</text><line x1="250" y1="12" x2="280" y2="12" stroke="#3D47A1" stroke-width="3" stroke-dasharray="6 4"/><circle cx="265" cy="12" r="4.5" fill="#3D47A1"/><text x="288" y="17" font-size="13">Desktop</text><line x1="50" y1="250.0" x2="540" y2="250.0" stroke="#E3E4EE" stroke-width="1"/><text x="42" y="254.0" font-size="12" text-anchor="end" fill="#5E6173" style="fill:#5E6173">0%</text><line x1="50" y1="197.5" x2="540" y2="197.5" stroke="#E3E4EE" stroke-width="1"/><text x="42" y="201.5" font-size="12" text-anchor="end" fill="#5E6173" style="fill:#5E6173">20%</text><line x1="50" y1="145.0" x2="540" y2="145.0" stroke="#E3E4EE" stroke-width="1"/><text x="42" y="149.0" font-size="12" text-anchor="end" fill="#5E6173" style="fill:#5E6173">40%</text><line x1="50" y1="92.5" x2="540" y2="92.5" stroke="#E3E4EE" stroke-width="1"/><text x="42" y="96.5" font-size="12" text-anchor="end" fill="#5E6173" style="fill:#5E6173">60%</text><line x1="50" y1="40.0" x2="540" y2="40.0" stroke="#E3E4EE" stroke-width="1"/><text x="42" y="44.0" font-size="12" text-anchor="end" fill="#5E6173" style="fill:#5E6173">80%</text><polyline points="80,217.7 470,64.9" fill="none" stroke="#3D47A1" stroke-width="3" stroke-dasharray="6 4"/><polyline points="80,220.1 210,173.4 340,143.4 470,108.8" fill="none" stroke="#FF3C4A" stroke-width="3"/><circle cx="80" cy="220.1" r="5" fill="#FF3C4A"/><text x="80" y="240.1" font-size="14" font-weight="700" text-anchor="middle" style="fill:#FF3C4A">11.4%</text><circle cx="210" cy="173.4" r="5" fill="#FF3C4A"/><text x="210" y="195.4" font-size="14" font-weight="700" text-anchor="middle" style="fill:#FF3C4A">29.2%</text><circle cx="340" cy="143.4" r="5" fill="#FF3C4A"/><text x="340" y="165.4" font-size="14" font-weight="700" text-anchor="middle" style="fill:#FF3C4A">40.6%</text><circle cx="470" cy="108.8" r="5" fill="#FF3C4A"/><text x="470" y="130.8" font-size="14" font-weight="700" text-anchor="middle" style="fill:#FF3C4A">53.8%</text><circle cx="80" cy="217.7" r="5" fill="#3D47A1"/><text x="80" y="205.7" font-size="14" font-weight="700" text-anchor="middle" style="fill:#3D47A1">12.3%</text><circle cx="470" cy="64.9" r="5" fill="#3D47A1"/><text x="470" y="52.9" font-size="14" font-weight="700" text-anchor="middle" style="fill:#3D47A1">70.5%</text><line x1="514" y1="64.9" x2="514" y2="108.8" stroke="#232865" stroke-width="2"/><line x1="509" y1="64.9" x2="519" y2="64.9" stroke="#232865" stroke-width="2"/><line x1="509" y1="108.8" x2="519" y2="108.8" stroke="#232865" stroke-width="2"/><text x="524" y="84.9" font-size="13" font-weight="700" style="fill:#232865">16.7 pt</text><text x="524" y="100.9" font-size="12" style="fill:#232865">gap</text><text x="80" y="274" font-size="13" text-anchor="middle" style="fill:#5E6173">Under $5</text><text x="210" y="274" font-size="13" text-anchor="middle" style="fill:#5E6173">$15 to $25</text><text x="340" y="274" font-size="13" text-anchor="middle" style="fill:#5E6173">$25 to $50</text><text x="470" y="274" font-size="13" text-anchor="middle" style="fill:#5E6173">$200 and up</text><text x="300" y="300" font-size="12" text-anchor="middle" style="fill:#5E6173">Cart size at checkout (buckets with data shown; desktop reported for two)</text></svg></figure></div>
+    <div class="col" style="margin-top:2rem">
+      <h3>How can we recover them?</h3>
+      <p>First-time mobile visitors abandon the contact form (<span class="mono">/yourinfo.html</span>) 54.1% of the time, against 34.0% for returning mobile visitors. That points to guest checkout and a shorter first form.</p>
+    </div>
+    <div class="wide"><div class="chart">
+<p class="ctitle">Abandonment rate, mobile sessions</p>
+<p class="legend"><span><i class="sw m"></i>First-time</span><span><i class="sw d"></i>Returning</span></p>
+<div class="grp"><p class="glabel">/yourinfo.html</p>
+<div class="row"><span class="who">First-time</span><div class="track"><div class="fill m" style="width:54.1%"></div></div><span class="val">54.1%</span></div>
+<div class="row"><span class="who">Returning</span><div class="track"><div class="fill d" style="width:34.0%"></div></div><span class="val">34.0%</span></div>
+</div>
+<div class="grp"><p class="glabel">/payment.html</p>
+<div class="row"><span class="who">First-time</span><div class="track"><div class="fill m" style="width:41.3%"></div></div><span class="val">41.3%</span></div>
+<div class="row"><span class="who">Returning</span><div class="track"><div class="fill d" style="width:33.2%"></div></div><span class="val">33.2%</span></div>
+</div>
+</div></div>
+    <div class="col" style="margin-top:1.5rem">
+      <p>About a third of mobile abandoners come back, but very few buy. Of 7,348 visitors whose first abandoned cart was on mobile, 33.1% returned and only 2.38% bought later, usually within a day, against 10.64% recovered on desktop.</p>
+    </div>
+    <div class="wide">
+      <div class="chart">
+<p class="ctitle">Of shoppers who abandon a cart, how many come back, and how many buy?</p>
+<div class="grp"><p class="glabel">Mobile abandoners (7,348 visitors)</p>
+<div class="row"><span class="who">Come back</span><div class="track"><div class="fill p" style="width:82.8%"></div></div><span class="val">33.1%</span></div>
+<div class="row"><span class="who">Buy later</span><div class="track"><div class="fill m" style="width:5.9%"></div></div><span class="val">2.38%</span></div>
+</div>
+<div class="grp"><p class="glabel">Desktop abandoners</p>
+<div class="row"><span class="who">Buy later</span><div class="track"><div class="fill d" style="width:26.6%"></div></div><span class="val">10.64%</span></div>
+</div>
+</div>
+      <div class="col" style="margin-top:1.5rem;margin-bottom:1.5rem"><p>The ones who return are worth chasing: mobile sessions from visitors with an earlier abandoned cart converted 3.27% of the time against 0.48% without one, 6.8 times higher (6.6 times without flagged heavy buyers).</p></div>
+      <div class="chart wl">
+<p class="ctitle">A returner with an earlier abandoned cart converts 6.8 times as often</p>
+<div class="grp"><p class="glabel">Mobile returning sessions that end in a purchase</p>
+<div class="row"><span class="who">Abandoned cart</span><div class="track"><div class="fill g" style="width:81.8%"></div></div><span class="val">3.27%</span></div>
+<div class="row"><span class="who">No abandoned cart</span><div class="track"><div class="fill n" style="width:12.0%"></div></div><span class="val">0.48%</span></div>
+</div>
+</div>
+    </div>
+  </section>
+
+  <section class="band chapter" id="recommendations">
+    <div class="col">
+      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
+      <h2 class="sec-title">Recommended Actions</h2>
+      <p class="takeaway">Keep mobile spend flat and fix the checkout first.</p>
+      <ol class="recs">
+        <li><div><b>Fix the mobile checkout first (confidence: high).</b><span>Simplify the form, offer guest checkout for first-time shoppers, and add saved or wallet payment such as Apple Pay, Google Pay and PayPal.</span></div></li>
+        <li><div><b>Track conversion monthly before adding mobile traffic (confidence: high).</b><span>Hold mobile spend flat until the checkout improves. Track the mobile purchase rate, the step-to-step rates and the mobile-to-desktop ratio each month, judged against the same month a year earlier.</span></div></li>
+        <li><div><b>Test cart recovery and a small-cart nudge (confidence: moderate for the reminder, low for the nudge).</b><span>Check first whether a reminder or saved cart already exists. If not, test a reminder within 24 hours and a persistent cart, and turn the basket page into a "resume your cart" page for returners. Also test a nudge for carts under $25, such as a free-shipping prompt. Mobile checkouts finish 11.4% of the time under $5 and 40.6% at $25 to $50, but small-cart shoppers may just be less ready to buy, so only a test can show whether a nudge helps.</span></div></li>
+        <li><div><b>Protect paid search and review low-value traffic (confidence: moderate).</b><span>Keep paid search funded. It is the channel where first-time mobile visitors reach checkout most often, and the two largest AdWords campaigns convert at 1.26% and 1.07%. Review YouTube, which sent 17 first-time mobile visitors to checkout and only 1 bought. Cost data is still needed to judge cost per order.</span></div></li>
+      </ol>
+      <div class="panel"><p class="ptag">Work to firm up the evidence</p>
+        <ul>
+          <li>Get cost data for paid search and the affiliate promo, so we can judge cost per order.</li>
+          <li>Run the cart reminder test.</li>
+          <li>Tag more campaigns. Only 3.0% of mobile sessions carry a campaign tag.</li>
+          <li>Investigate the <span class="mono">(direct)</span> label, which most Referral purchases carry.</li>
+          <li>Fix location tagging. In the largest regions, about half of desktop sessions and 62% of mobile sessions have no region recorded, so regional comparisons were too unreliable to use.</li><li>Review the heavy-buyer threshold.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band chapter" id="technical">
+    <div class="col">
+      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
+      <h2 class="sec-title">Technical details</h2>
+      <p class="takeaway">How the data was modeled, built and checked.</p>
+      <p>Open a section to see the data model, the SQL, and how we validated the results. Everything is on this page.</p>
+    </div>
+    <div class="wide" style="margin-top:1.25rem">
+
+      <details>
+        <summary><span>Exploration<small>nine topics before the build</small></span></summary>
+        <div class="dbody">
+          <p>Before analyzing anything, we explored the raw export in nine topic notebooks. Each topic ended in a question to answer, a change to the build, a limit on scope, or a dead end.</p>
+          <p class="note"><span class="tag">ASK</span>becomes an analysis question &nbsp; <span class="tag">BUILD</span>changes the ETL &nbsp; <span class="tag">SCOPE</span>limits what the analysis covers</p>
+          <div class="table-wrap" style="margin-top:0">
+            <table class="text stack">
+              <thead><tr><th>Exploratory topic</th><th>What we saw</th><th>What we decided</th><th>What we ruled out</th></tr></thead>
+              <tbody>
+                <tr><td data-label="Topic"><b>1 Orientation</b></td><td data-label="What we saw">Only a small share of sessions have any ecommerce action</td><td data-label="What we decided"><span class="tag">SCOPE</span>Funnel work uses the ecommerce subset</td><td data-label="What we ruled out">1.5 Raw-count funnel by device (superseded by topics 2 and 3)</td></tr>
+                <tr><td data-label="Topic"><b>2 Mobile vs desktop gap</b></td><td data-label="What we saw">Mobile loses far more shoppers late, and conversion stayed flat</td><td data-label="What we decided"><span class="tag">ASK</span>Is the gap real, where does it open, is it changing (Q1, Q2)</td><td data-label="What we ruled out">None</td></tr>
+                <tr><td data-label="Topic"><b>3 Where we lose shoppers</b></td><td data-label="What we saw">About two thirds are lost at each late step</td><td data-label="What we decided"><span class="tag">ASK</span>Checkout pages become the focus of Q4</td><td data-label="What we ruled out">3.11 Exit rate by URL pattern (matched only /basket.html)</td></tr>
+                <tr><td data-label="Topic"><b>4 Price and cart size</b></td><td data-label="What we saw">Small carts and pricier products convert less</td><td data-label="What we decided"><span class="tag">ASK</span>Cart size and price become part of Q4</td><td data-label="What we ruled out">4.4 Fees as the reason shoppers do or do not finish checkout<br>4.5 Tax and shipping on mobile orders as an explanation</td></tr>
+                <tr><td data-label="Topic"><b>5 Sources and landing pages</b></td><td data-label="What we saw">Paid search converts best, and the homepage is weak</td><td data-label="What we decided"><span class="tag">ASK</span>Channels, campaigns and landing pages become Q3</td><td data-label="What we ruled out">5.8 Named campaigns (none stood out)<br>5.9 Ad slot and video columns (not rebuilt)<br>5.10 Medium and source combinations<br>5.11 Campaign completion by time of day</td></tr>
+                <tr><td data-label="Topic"><b>6 Returning visitors</b></td><td data-label="What we saw">Returners convert 3.52% against 0.64%</td><td data-label="What we decided"><span class="tag">ASK</span>Cart recovery is added to Q4</td><td data-label="What we ruled out">6.5 Campaign tags as a stand-in for nurture traffic</td></tr>
+                <tr><td data-label="Topic"><b>7 Products and categories</b></td><td data-label="What we saw">Few homepage visitors open a product</td><td data-label="What we decided"><span class="tag">BUILD</span>One name and category per SKU. Product mix becomes context in Q3</td><td data-label="What we ruled out">None</td></tr>
+                <tr><td data-label="Topic"><b>8 Data quality and outliers</b></td><td data-label="What we saw">Repeated purchase hits, a one-day partial month, extreme buyers</td><td data-label="What we decided"><span class="tag">BUILD</span>One canonical purchase hit, drop the partial month, flag heavy buyers</td><td data-label="What we ruled out">8.7 Sessions with no hits (too few to matter)</td></tr>
+                <tr><td data-label="Topic"><b>9 Is the gap geographic?</b></td><td data-label="What we saw">Half of U.S. sessions have no usable region</td><td data-label="What we decided"><span class="tag">ASK</span>A region check is added to Q1. The top products are the same everywhere</td><td data-label="What we ruled out">9.6 What the top regions buy (covered by topic 7)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">Query numbers match the headings in the topic notebooks.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span>The data model<small>4 fact tables, 8 dimensions</small></span></summary>
+        <div class="dbody">
+          <p>The raw export stores one nested row per session, with every page view and product inside arrays. Ben designed a <b>fact constellation</b> for it. Each fact table has its own grain, so a question about sessions, hits, orders or product lines is answered from the table that matches it.</p>
+          <div class="diagram">
+            <svg viewBox="0 0 600 545" role="img" aria-label="Constellation schema. fact_session links to dim_visitor, dim_date, dim_device, dim_traffic_source and dim_geo. fact_hit links to fact_session, dim_page and dim_funnel_step. fact_transaction and fact_product_hit link to fact_hit, and fact_product_hit links to dim_product.">
+              <path class="link" d="M95 60 L250 120"/><path class="link" d="M300 60 L300 120"/><path class="link" d="M505 60 L350 120"/>
+              <path class="link" d="M170 150 L205 150"/><path class="link" d="M430 150 L395 150"/>
+              <path class="link" d="M300 180 L300 250"/>
+              <path class="link" d="M170 280 L205 280"/><path class="link" d="M430 280 L395 280"/>
+              <path class="link" d="M300 310 L155 380"/><path class="link" d="M300 310 L435 380"/>
+              <path class="link" d="M250 410 L330 410"/><path class="link" d="M435 436 L435 480"/>
+              <rect class="dim" x="20" y="16" width="150" height="44" rx="4"/><text class="t1" x="95" y="35" text-anchor="middle">dim_visitor</text><text class="t2" x="95" y="51" text-anchor="middle">712,272 rows</text>
+              <rect class="dim" x="225" y="16" width="150" height="44" rx="4"/><text class="t1" x="300" y="35" text-anchor="middle">dim_date</text><text class="t2" x="300" y="51" text-anchor="middle">365 rows</text>
+              <rect class="dim" x="430" y="16" width="150" height="44" rx="4"/><text class="t1" x="505" y="35" text-anchor="middle">dim_device</text><text class="t2" x="505" y="51" text-anchor="middle">162 rows</text>
+              <rect class="dim" x="20" y="128" width="150" height="44" rx="4"/><text class="t1" x="95" y="147" text-anchor="middle">dim_traffic_source</text><text class="t2" x="95" y="163" text-anchor="middle">294 rows</text>
+              <rect class="dim" x="430" y="128" width="150" height="44" rx="4"/><text class="t1" x="505" y="147" text-anchor="middle">dim_geo</text><text class="t2" x="505" y="163" text-anchor="middle">1,103 rows</text>
+              <rect class="dim" x="20" y="258" width="150" height="44" rx="4"/><text class="t1" x="95" y="277" text-anchor="middle">dim_page</text><text class="t2" x="95" y="293" text-anchor="middle">2,581 rows</text>
+              <rect class="dim" x="430" y="258" width="150" height="44" rx="4"/><text class="t1" x="505" y="277" text-anchor="middle">dim_funnel_step</text><text class="t2" x="505" y="293" text-anchor="middle">8 rows</text>
+              <rect class="dim" x="380" y="480" width="160" height="44" rx="4"/><text class="t1" x="460" y="499" text-anchor="middle">dim_product</text><text class="t2" x="460" y="515" text-anchor="middle">1,888 rows</text>
+              <rect class="fact" x="205" y="120" width="190" height="60" rx="4"/><text class="t1 on" x="300" y="145" text-anchor="middle">fact_session</text><text class="on2" x="300" y="164" text-anchor="middle">one row per session: 901,097</text>
+              <rect class="fact" x="205" y="250" width="190" height="60" rx="4"/><text class="t1 on" x="300" y="275" text-anchor="middle">fact_hit</text><text class="on2" x="300" y="294" text-anchor="middle">one row per hit: 4,140,442</text>
+              <rect class="fact" x="40" y="380" width="210" height="60" rx="4"/><text class="t1 on" x="145" y="405" text-anchor="middle">fact_transaction</text><text class="on2" x="145" y="424" text-anchor="middle">one row per order: 11,509</text>
+              <rect class="fact" x="330" y="380" width="220" height="60" rx="4"/><text class="t1 on" x="440" y="405" text-anchor="middle">fact_product_hit</text><text class="on2" x="440" y="424" text-anchor="middle">one row per product line: 1,265,206</text>
+            </svg>
+          </div>
+          <p class="note">Indigo boxes are fact tables and white boxes are dimensions. Sessions contain hits, a completed-purchase hit has one order row, and product lines hang off the hit. Schema design and build: Ben Crouch.</p>
+          <p><b>Design choices worth knowing:</b> funnel steps live in <span class="mono">dim_funnel_step</span> and queries pick them by label (Product detail view, Add to cart, Checkout, Completed purchase), not by code. Money columns are already in dollars. Heavy repeat buyers are flagged in <span class="mono">dim_visitor.is_outlier</span> (252 visitors, 2.5% of buyers, 25.1% of revenue), kept in the data, and results are shown with and without them where it matters.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span>ETL pipeline<small>six steps, 12 tables</small></span></summary>
+        <div class="dbody">
+          <p>Six steps in BigQuery turn 903,653 nested session rows into 12 flat tables.</p>
+          <ol class="etl">
+<li><span class="en">1</span><h4>Raw export</h4><p>366 daily tables, one nested row per session, with hits and products inside.</p><div class="es"><strong>903,653</strong><span>sessions</span></div></li>
+<li><span class="en">2</span><h4>Window</h4><p>Keep Aug 1 2016 to Jul 31 2017. Skip the one-day Aug 1 2017 table.</p><div class="es"><strong>&minus;2,556</strong><span>sessions, leaving 901,097</span></div></li>
+<li><span class="en">3</span><h4>Session base</h4><p>One row per visitor, visit ID and date, with hashed keys for session, visitor, device, source and geo.</p><div class="es"><strong>0</strong><span>rows removed: keys were already unique</span></div></li>
+<li><span class="en">4</span><h4>Transactions</h4><p>Keep one canonical purchase hit per transaction ID. Convert money from micros to dollars.</p><div class="es"><strong>&minus;12,931</strong><span>repeat purchase hits, leaving 11,509 orders</span></div></li>
+<li><span class="en">5</span><h4>Dimensions and facts</h4><p>Build 8 dimensions, a date spine and a code list. Unnest hits and products into the fact tables.</p><div class="es"><strong>&minus;17.3M</strong><span>product impression rows (17,295,819)</span></div></li>
+<li><span class="en">6</span><h4>Validate</h4><p>Reconcile row counts, count the drops, check unique keys, check orphan keys, and check the funnel.</p><div class="es"><strong>0</strong><span>orphaned foreign keys</span></div></li>
+</ol>
+          <p class="etl-out"><b>Output, dataset funnel_analysis:</b> fact_session 901,097 &middot; fact_hit 4,140,442 &middot; fact_product_hit 1,265,206 &middot; fact_transaction 11,509 &middot; plus 8 dimensions.</p>
+          <p class="note">The build is a single notebook that creates the dataset from scratch in BigQuery, so anyone with a Google Cloud project can rebuild it and reproduce every number.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span>SQL: funnel by device<small>CTEs and conditional aggregation</small></span></summary>
+        <div class="dbody">
+          <p>This is the query behind Q1. <span class="mono">MAX(IF(...))</span> flags whether a session ever had a hit at a step, so each session counts once per step. The second CTE adds the flags up by device, and the final select turns them into percent lost between steps.</p>
+          <pre><code class="sql">WITH step_reach AS (
+  SELECT
+    s.session_key,
+    d.deviceCategory AS device_category,
+    MAX(IF(fs.action_type_label = 'Product detail view', 1, 0)) AS reached_detail,
+    MAX(IF(fs.action_type_label = 'Add to cart', 1, 0)) AS reached_cart,
+    MAX(IF(fs.action_type_label = 'Checkout', 1, 0)) AS reached_checkout,
+    MAX(IF(fs.action_type_label = 'Completed purchase', 1, 0)) AS reached_purchase
+  FROM funnel_analysis.fact_session AS s
+  JOIN funnel_analysis.dim_device AS d ON s.device_key = d.device_key
+  LEFT JOIN funnel_analysis.fact_hit AS h ON s.session_key = h.session_key
+  LEFT JOIN funnel_analysis.dim_funnel_step AS fs ON h.funnel_step_key = fs.funnel_step_key
+  GROUP BY s.session_key, d.deviceCategory
+),
+device_totals AS (
+  SELECT
+    device_category,
+    COUNT(*) AS sessions,
+    SUM(reached_detail) AS detail_sessions,
+    SUM(reached_cart) AS cart_sessions,
+    SUM(reached_checkout) AS checkout_sessions,
+    SUM(reached_purchase) AS purchase_sessions
+  FROM step_reach
+  GROUP BY device_category
+)
+SELECT
+  device_category,
+  sessions,
+  detail_sessions,
+  cart_sessions,
+  checkout_sessions,
+  purchase_sessions,
+  ROUND(100 * (1 - SAFE_DIVIDE(cart_sessions, detail_sessions)), 1) AS pct_lost_detail_to_cart,
+  ROUND(100 * (1 - SAFE_DIVIDE(checkout_sessions, cart_sessions)), 1) AS pct_lost_cart_to_checkout,
+  ROUND(100 * (1 - SAFE_DIVIDE(purchase_sessions, checkout_sessions)), 1) AS pct_lost_checkout_to_purchase,
+  ROUND(100 * SAFE_DIVIDE(purchase_sessions, sessions), 3) AS purchase_rate_pct
+FROM device_totals
+ORDER BY sessions DESC</code></pre>
+          <div class="table-wrap" style="margin-top:0">
+            <table>
+              <caption>Result (mobile and desktop rows)</caption>
+              <thead><tr><th>Device</th><th>Lost: detail to cart</th><th>Lost: cart to checkout</th><th>Lost: checkout to purchase</th><th>Purchase rate</th></tr></thead>
+              <tbody>
+                <tr><td>Mobile</td><td>67.5%</td><td>68.1%</td><td>68.0%</td><td>0.411%</td></tr>
+                <tr><td>Desktop</td><td>57.2%</td><td>52.3%</td><td>45.5%</td><td>1.582%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">Steps are counted from separate hits, so "reached checkout" does not prove a session passed through the cart. A separate query sizes this: 20.0% of mobile checkout sessions have no add-to-cart hit, so step-to-step rates are approximate.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span>SQL: abandoned-cart recovery<small>window functions</small></span></summary>
+        <div class="dbody">
+          <p>This query asks whether returning shoppers with an earlier abandoned cart convert better. For each session, window functions look only at the same visitor's <em>strictly earlier</em> sessions (<span class="mono">RANGE BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING</span>) and count how many reached the cart or checkout without buying.</p>
+          <pre><code class="sql">WITH returning_visitors AS (
+  SELECT DISTINCT visitor_key
+  FROM funnel_analysis.fact_session
+  WHERE visitNumber &gt; 1
+),
+purchasing_sessions AS (
+  SELECT DISTINCT h.session_key
+  FROM funnel_analysis.fact_transaction AS t
+  JOIN funnel_analysis.fact_hit AS h ON t.hit_key = h.hit_key
+),
+session_flags AS (
+  SELECT
+    s.session_key,
+    s.visitor_key,
+    s.visitStartTime,
+    s.visitNumber,
+    d.deviceCategory AS device_category,
+    MAX(IF(fs.action_type_label IN ('Add to cart', 'Checkout'), 1, 0)) AS reached_cart_or_checkout,
+    MAX(IF(ps.session_key IS NULL, 0, 1)) AS purchased
+  FROM funnel_analysis.fact_session AS s
+  JOIN returning_visitors AS rv ON s.visitor_key = rv.visitor_key
+  JOIN funnel_analysis.dim_device AS d ON s.device_key = d.device_key
+  LEFT JOIN funnel_analysis.fact_hit AS h ON s.session_key = h.session_key
+  LEFT JOIN funnel_analysis.dim_funnel_step AS fs ON h.funnel_step_key = fs.funnel_step_key
+  LEFT JOIN purchasing_sessions AS ps ON s.session_key = ps.session_key
+  GROUP BY s.session_key, s.visitor_key, s.visitStartTime, s.visitNumber, d.deviceCategory
+),
+with_history AS (
+  SELECT
+    *,
+    COUNT(*) OVER (
+      PARTITION BY visitor_key
+      ORDER BY visitStartTime
+      RANGE BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+    ) AS earlier_sessions,
+    SUM(IF(reached_cart_or_checkout = 1 AND purchased = 0, 1, 0)) OVER (
+      PARTITION BY visitor_key
+      ORDER BY visitStartTime
+      RANGE BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+    ) AS earlier_abandoned_sessions
+  FROM session_flags
+),
+labelled AS (
+  SELECT
+    w.device_category,
+    CASE
+      WHEN w.earlier_sessions = 0 THEN '1: no earlier session in the data'
+      WHEN w.earlier_abandoned_sessions &gt; 0 THEN '2: earlier abandoned cart or checkout'
+      ELSE '3: earlier sessions, none abandoned'
+    END AS history_group,
+    w.purchased = 1 AS purchased
+  FROM with_history AS w
+  WHERE w.visitNumber &gt; 1
+    AND w.device_category IN ('mobile', 'desktop')
+)
+SELECT
+  device_category,
+  history_group,
+  COUNT(*) AS sessions,
+  COUNTIF(purchased) AS purchasing_sessions,
+  ROUND(100 * SAFE_DIVIDE(COUNTIF(purchased), COUNT(*)), 2) AS purchase_rate_pct
+FROM labelled
+GROUP BY device_category, history_group
+ORDER BY device_category, history_group</code></pre>
+          <div class="table-wrap" style="margin-top:0">
+            <table>
+              <caption>Result (mobile rows)</caption>
+              <thead><tr><th>Visitor history</th><th>Sessions</th><th>Purchasing sessions</th><th>Purchase rate</th></tr></thead>
+              <tbody>
+                <tr><td>Earlier abandoned cart or checkout</td><td>5,804</td><td>190</td><td>3.27%</td></tr>
+                <tr><td>Earlier sessions, none abandoned</td><td>36,228</td><td>174</td><td>0.48%</td></tr>
+                <tr><td>No earlier session in the data</td><td>1,087</td><td>14</td><td>1.29%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">The query shown is trimmed for reading. The version we ran also compares the first two rows with a two-proportion z-test (6.8 times higher, z of 21.32) and repeats the comparison without the flagged heavy buyers (3.07% against 0.47%, still 6.6 times), so heavy buyers are not driving the result.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span>Validation<small>how we checked the numbers</small></span></summary>
+        <div class="dbody">
+          <p>Five validation notebooks hold 40 numbered checks: one notebook for the build and one for each analysis. Every check prints PASS or FAIL with the expected and actual values, and a FAIL stops the run.</p>
+          <h3 style="font-size:1.05rem">Build checks</h3>
+          <p>These show the BigQuery model reproduces the raw export, and account for every row we dropped on purpose.</p>
+          <div class="table-wrap" style="margin-top:0">
+            <table class="text">
+              <thead><tr><th>Check</th><th>Result</th></tr></thead>
+              <tbody>
+                <tr><td><b>Sessions reconcile</b></td><td>901,097 source rows = 901,097 fact rows = 901,097 unique keys</td></tr>
+                <tr><td><b>Every drop is counted</b></td><td>2,556 sessions (Aug 1 2017), 0 repeat keys, 12,931 repeat purchase hits, 17,295,819 product impressions</td></tr>
+                <tr><td><b>Keys are unique</b></td><td>All 12 tables: row count equals distinct keys</td></tr>
+                <tr><td><b>Every join resolves</b></td><td>0 orphaned foreign keys in the session, hit, product-hit and transaction tables</td></tr>
+                <tr><td><b>It matches the checkpoint</b></td><td>Full year, checkout to purchase: 54.47% desktop against 31.99% mobile, in line with the raw-export check (about 55% against 31%)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 style="font-size:1.05rem">Analysis checks</h3>
+          <p>These show each analysis uses that data correctly: no sessions lost in a join, no counts inflated by duplicate rows, no percentages out of range. Every analysis query is copied unchanged into its checks notebook. Each check is one of three kinds:</p>
+          <ul>
+            <li><b>Basic:</b> the result is not empty, has no null keys, and percentages are between 0 and 100.</li>
+            <li><b>Tie-out:</b> the pieces add up to a control total or to another query. For example, revenue by category and region ties to the product revenue totals.</li>
+            <li><b>Recompute:</b> the same number is rebuilt with a differently written query and must agree. For example, the cart recovery rates (2.38% on mobile, 10.64% on desktop) are rebuilt a second way, and the significance tests are recomputed in Python.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span>What this project could not answer</span></summary>
+        <div class="dbody">
+          <ul>
+            <li><b>Whether visitor IDs follow shoppers across devices.</b> They do not, so recovery counts are minimums.</li>
+            <li><b>Whether funnel steps are strictly sequential.</b> They are counted from separate hits.</li>
+            <li><b>Whether traffic labels are right.</b> Most Referral purchases are labeled <span class="mono">(direct)</span>.</li>
+            <li><b>Whether sessions are independent.</b> The tests treat every session as independent although one visitor can have many sessions, so the p-values are probably too optimistic.</li>
+            <li><b>Whether the sample is representative.</b> It is one store over one year.</li>
+            <li><b>Whether heavy buyers change the conclusions.</b> Where we compared with and without them (product mix, landing pages, regional revenue and returning shoppers), the conclusions held. The cart recovery rates are the most exposed.</li>
+            <li><b>Whether paid search pays off.</b> The sample has no cost data.</li>
+            <li><b>Whether cart recovery works.</b> The comparison is an association. Only a reminder test shows whether messages add orders.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span>Code and AI use</span></summary>
+        <div class="dbody">
+          <p><b>Code:</b> the project repository is private, so the SQL above is shown in full on this page. If you would like a walkthrough of the notebooks or the build, get in touch on <a href="https://www.linkedin.com/in/lana-mckinnon" target="_blank" rel="noopener">LinkedIn</a>.</p>
+          <h3 style="font-size:1.05rem">How we used AI</h3>
+          <p>AI drafted and cross-checked. We ran the queries and made the calls. Tools: Claude Code (Opus 5.5) in VS Code, Claude (Opus 5.5) for reviews, and GitHub Copilot for reorganizing the shared repository.</p>
+          <p><b>What AI did</b></p>
+          <ul>
+            <li>Collaborated with us on writing SQL and pipeline code, including troubleshooting syntax errors. We ran every query ourselves and checked the results.</li>
+            <li>Wrote the explanatory notes for every query notebook (exploration topics 1 to 9 and analyses Q1 to Q4).</li>
+            <li>Wrote the matplotlib code for the early charts, including the funnel chart.</li>
+            <li>Tested the schema document against the BigQuery build and found four inaccurate statements, which we corrected.</li>
+            <li>Re-ran all 18 analysis queries and listed 24 discrepancies to review before the final.</li>
+            <li>Reorganized the shared repository into folders.</li>
+          </ul>
+          <p><b>Guardrails in our notebooks</b></p>
+          <ul>
+            <li>AI worked from exported notebooks and markdown. Queries ran in our own BigQuery project under our credentials.</li>
+            <li>The query helper accepts only SELECT or WITH. The build helper asks before replacing tables and caps each job at 100 GiB billed.</li>
+          </ul>
+          <p><b>What we caught</b></p>
+          <ul>
+            <li>An AI draft described query A16 as action type 2 (product detail view). The SQL selects type 1 (product list click). After that, we checked every quoted number against its query before it went into a note or a slide.</li>
+            <li>We rejected an AI-written exit-rate query (exploration 3.11). It matched only <span class="mono">/basket.html</span> and missed <span class="mono">/yourinfo.html</span>, <span class="mono">/payment.html</span> and <span class="mono">/revieworder.html</span>. We replaced it with abandonment by named checkout page. It stays in the notebook marked Rejected.</li>
+          </ul>
+          <p><b>Rule we kept:</b> every figure traces to a numbered query, a build validation or a cited outside source. We kept a log of what was kept, changed or rejected. This page was also built with AI assistance.</p>
+        </div>
+      </details>
+
+    </div>
+  </section>
+
+  <section class="band chapter" id="roles">
+    <div class="col">
+      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
+      <h2 class="sec-title">Who did what</h2>
+      <p class="takeaway">A two-person team: Ben mainly designed and built the data model, and I mainly wrote the analysis queries and validated the build.</p>
+    </div>
+    <div class="wide">
+      <div class="roles">
+        <div class="role me">
+          <h3>My part: Lana McKinnon</h3>
+          <ul>
+            <li>Wrote much of the exploratory and analysis SQL that led to the four questions and answered them.</li>
+            <li>Validated the ETL: compared the model's row counts with the raw export, found counts that did not match, and traced why.</li>
+          </ul>
+          <p class="ptag" style="margin-top:1rem">Build decisions owned</p>
+          <ul>
+            <li><b>Gave each product SKU one name and one category.</b> 1,355 SKUs carried 2 to 13 categories, and keying on SKU plus category would split one product into many rows. <span class="mono">dim_product</span> has 1,888 rows, one per SKU.</li>
+            <li><b>Dropped the sparse ad columns.</b> Keyword, ad content, slot and video ad were only 2% to 4% filled. Campaign stays as a nullable attribute.</li>
+            <li><b>Kept one entrance and one exit page per session.</b> Joining all entrances to all exits multiplied rows (2,666 sessions became 2,685 pairs), so the query picks one of each.</li>
+          </ul>
+        </div>
+        <div class="role">
+          <h3>Ben Crouch</h3>
+          <ul>
+            <li>Designed the fact constellation schema: four fact tables at four grains and eight shared dimensions.</li>
+            <li>Built the schema in BigQuery, which every analysis and check in this project reads from.</li>
+          </ul>
+          <p class="ptag" style="margin-top:1rem">Build decisions owned</p>
+          <ul>
+            <li><b>Dropped the one-day Aug 1 2017 table.</b> It would add a one-day 13th month to every trend. Removing 2,556 sessions leaves 12 complete months.</li>
+            <li><b>Kept one purchase hit per transaction.</b> A transaction ID can sit on up to 8 purchase hits with conflicting revenue, so summing them double counts. 12,931 hits were removed, leaving 11,509 orders.</li>
+            <li><b>Flagged heavy buyers instead of deleting them.</b> Their orders are real revenue, so they stay in the data with an <span class="mono">is_outlier</span> flag, using a rule we shared.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note" style="margin-top:0.9rem">Each query in the project notebooks carries a tag showing who wrote it. For each decision we also wrote down the alternative we rejected.</p>
+    </div>
+  </section>
+
+  <section class="band about">
+    <div class="about-card">
+      <div>
+        <p class="eyebrow">About the author</p>
+        <h2>Lana McKinnon</h2>
+        <p>M.S. in Business Analytics and AI student at the University of Illinois Urbana-Champaign, with a background in biomedical visualization and fine arts. I turn messy public data into clear stories for business decisions.</p>
+      </div>
+      <div class="about-links">
+        <a href="https://www.linkedin.com/in/lana-mckinnon" target="_blank" rel="noopener">LinkedIn &#8599;</a>
+        <a href="../">&larr; Back to portfolio</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="band">
+  <div class="wide">
+    <span>Data: Google Analytics sample dataset for an online store (<span class="mono">bigquery-public-data.google_analytics_sample</span>), Aug 2016 to Jul 2017. An independent student project, not affiliated with Google.</span>
+    <span>&copy; 2026 Lana McKinnon</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // light SQL highlighting; the page reads fine without it
+  var KW = /\b(WITH|SELECT|FROM|WHERE|JOIN|LEFT|ON|AS|GROUP BY|ORDER BY|AND|OR|NOT|IN|IF|CASE|WHEN|THEN|ELSE|END|DISTINCT|OVER|PARTITION BY|RANGE BETWEEN|UNBOUNDED PRECEDING|PRECEDING|IS|NULL)\b/g;
+  var FN = /\b(MAX|SUM|COUNT|COUNTIF|ROUND|SAFE_DIVIDE)(?=\()/g;
+  document.querySelectorAll("pre code.sql").forEach(function (el) {
+    var t = el.textContent;
+    var parts = [];
+    t = t.replace(/'[^']*'/g, function (m) { parts.push('<span class="s">' + m + "</span>"); return "\u0001" + (parts.length - 1) + "\u0002"; });
+    t = t.replace(KW, '<span class="k">$1</span>').replace(FN, '<span class="f">$1</span>');
+    t = t.replace(/\u0001(\d+)\u0002/g, function (_, i) { return parts[+i]; });
+    el.innerHTML = t;
+  });
+})();
+</script>
+</body>
+</html>
