@@ -218,12 +218,7 @@ pre .n { color: #FEB2CE; }
 .diagram text.on2 { fill: #D3D6F0; font-size: 11px; }
 
 /* about the author (same as the Leverage page) */
-.about { padding-block: 0 var(--sec); }
-.about-card { max-width: var(--text-w); margin-inline: auto; border-top: 2px solid var(--indigo); padding-top: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .eyebrow { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--indigo); }
-.about-card h2 { font-size: 1.5rem; }
-.about-card p:not(.eyebrow) { font-size: 0.96rem; color: var(--muted); margin-top: 0.4rem; max-width: 40rem; }
-.about-links { display: grid; gap: 0.4rem; font-weight: 600; }
 footer.band { padding-block: 1.5rem 2.5rem; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--rule); }
 footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; }
 
@@ -234,11 +229,80 @@ footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .chart.wl .who { grid-area: who; } .chart.wl .val { grid-area: val; } .chart.wl .track { grid-area: track; }
 }
 @media (min-width: 1200px) { :root { --text-w: 46rem; } }
+
+/* ---- slide deck layout: index on the left, slides scroll left to right ---- */
+html, body { height: 100%; }
+html { padding: 0; }
+body { margin: 0; overflow: hidden; display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); height: 100vh; height: 100dvh; }
+.index { background: var(--deep); color: var(--on-indigo); padding: 1.5rem 1rem 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; overflow-y: auto; padding-left: max(1.25rem, env(safe-area-inset-left, 0px)); }
+.index a { color: inherit; text-decoration: none; }
+.idx-home { font-size: 0.85rem; font-weight: 600; color: var(--on-indigo-muted); }
+.idx-home:hover { color: #fff; text-decoration: underline; }
+.idx-title { font-weight: 700; font-size: 1.05rem; line-height: 1.25; margin: 0.25rem 0 0; }
+.index ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
+.index ol a { display: block; padding: 0.5rem 0.65rem; border-left: 3px solid transparent; border-radius: 0 4px 4px 0; font-size: 0.92rem; line-height: 1.3; color: var(--on-indigo-muted); }
+.index ol a .n { font-family: var(--mono); font-size: 0.8em; color: var(--pink); margin-right: 0.35em; }
+.index ol a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.index ol a[aria-current="true"] { border-left-color: var(--coral); background: rgba(255,255,255,0.12); color: #fff; font-weight: 600; }
+.index a:focus-visible, .index button:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.idx-ctl { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.18); font-family: var(--mono); font-size: 0.8rem; color: var(--on-indigo-muted); }
+.idx-ctl button { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid rgba(255,255,255,0.35); background: transparent; color: #fff; font-size: 1.1rem; cursor: pointer; }
+.idx-ctl button:hover { background: rgba(255,255,255,0.14); }
+.idx-ctl button[disabled] { opacity: 0.35; cursor: default; }
+
+.deck { display: flex; height: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-behavior: smooth; overscroll-behavior-x: contain; outline: none; }
+@media (prefers-reduced-motion: reduce) { .deck { scroll-behavior: auto; } }
+.slide { flex: 0 0 100%; width: 100%; height: 100%; min-width: 0; overflow-y: auto; overflow-x: hidden; scroll-snap-align: start; scroll-snap-stop: always; -webkit-overflow-scrolling: touch; }
+.slide.chapter { border-top: 0 !important; }
+.slide.top { overflow: hidden; display: flex; align-items: center; }
+.slide.top .hero-grid { width: 100%; }
+.slide#overview { display: flex; flex-direction: column; justify-content: center; }
+.slide#question { display: flex; flex-direction: column; justify-content: center; }
+.slide#roles { display: flex; flex-direction: column; }
+.slide#roles > footer.band { margin-top: auto; padding-inline: 0; }
+.slide#roles > footer.band .wide { max-width: var(--text-w); }
+
+@media (max-width: 800px) {
+  body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .index { flex-direction: row; align-items: center; gap: 0.6rem; padding: 0.6rem 0.75rem; overflow-x: auto; overflow-y: hidden; padding-left: max(0.75rem, env(safe-area-inset-left, 0px)); white-space: nowrap; }
+  .idx-home, .idx-title { display: none; }
+  .index ol { display: flex; gap: 0.35rem; }
+  .index ol a { border-left: 0; border-radius: 999px; padding: 0.4rem 0.8rem; font-size: 0.85rem; background: rgba(255,255,255,0.08); }
+  .index ol a[aria-current="true"] { background: var(--coral); color: #fff; }
+  .idx-ctl { margin-top: 0; padding-top: 0; border-top: 0; border-left: 1px solid rgba(255,255,255,0.25); padding-left: 0.6rem; flex: 0 0 auto; }
+  .idx-ctl #pos { display: none; }
+  .idx-ctl button { width: 2.25rem; height: 2.25rem; }
+}
 </style>
 </head>
 <body id="top">
 
-<header class="band top">
+
+
+<nav class="index" aria-label="Slide index">
+  <a class="idx-home" href="../">&larr; Back to portfolio</a>
+  <p class="idx-title">Mobile Funnel Drop&#8209;Off</p>
+  <ol>
+    <li><a href="#s-title">Title</a></li>
+    <li><a href="#overview">Summary and data</a></li>
+    <li><a href="#question">Question and answer</a></li>
+    <li><a href="#q1"><span class="n">Q1</span> Is the gap real?</a></li>
+    <li><a href="#q2"><span class="n">Q2</span> Is it changing?</a></li>
+    <li><a href="#q3"><span class="n">Q3</span> Which traffic earns its spot?</a></li>
+    <li><a href="#q4"><span class="n">Q4</span> Where does checkout leak?</a></li>
+    <li><a href="#recommendations">Recommended Actions</a></li>
+    <li><a href="#technical">Technical details</a></li>
+    <li><a href="#roles">Who did what</a></li>
+  </ol>
+  <div class="idx-ctl">
+    <button type="button" id="prev" aria-label="Previous slide">&larr;</button>
+    <span id="pos" aria-live="polite">1 / 10</span>
+    <button type="button" id="next" aria-label="Next slide">&rarr;</button>
+  </div>
+</nav>
+
+<main class="deck" id="deck" tabindex="-1" aria-label="Project slides, scroll left to right">
+<header class="band top slide" id="s-title">
   <div class="hero-grid">
     <div>
       <a class="back-home" href="../">&larr; Back to portfolio</a>
@@ -258,41 +322,22 @@ footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; g
   </div>
 </header>
 
-<main>
-  <section class="band chapter" style="border-top:0" id="brief">
+  <section class="band chapter slide" id="overview">
     <div class="brief">
       <div class="brief-row"><p class="lab">Summary</p><p class="q">My team investigated whether shoppers on mobile drop out of an online store's purchase funnel more often than desktop shoppers, using a year of Google Analytics sample data (Aug 2016 to Jul 2017) from the Google Merchandise Store. We rebuilt the raw BigQuery export as a dimensional model, a fact constellation of several fact tables sharing common dimensions, covering 901,097 sessions, 11,509 orders and about $1.6M in revenue. We then tested the funnel step by step and validated results.</p></div>
       <div class="brief-row"><p class="lab">Data</p><p class="data"><span class="mono">bigquery-public-data.google_analytics_sample</span>, rebuilt as the <span class="mono">funnel_analysis</span> dataset in BigQuery: 901,097 sessions, 11,509 orders and $1,613,931.24 in revenue, from Aug 1 2016 to Jul 31 2017.</p></div>
     </div>
   </section>
 
-  <section class="band qa" id="question">
+  <section class="band qa slide" id="question">
     <div class="brief">
       <div class="brief-row"><p class="lab">Stakeholder Question</p><p class="q">Does the drop-off rate differ between mobile and desktop across the ecommerce funnel (product view, add to cart, checkout, purchase), and what should the business do about it?</p></div>
       <div class="brief-row"><p class="lab">Answer</p><p class="a">Mobile converted at <span class="m">0.411%</span> of sessions against <span class="d">1.582%</span> on desktop, and the gap opens after the product page, where mobile loses about two thirds of its sessions at each step. The gap is widening: mobile traffic nearly doubled over the year while its purchase rate stayed flat and desktop&#39;s rose. Mobile shoppers drop out mostly on the first two checkout pages, and only 2.38% of mobile cart abandoners later buy, against 10.64% on desktop. We recommend fixing the mobile checkout and testing cart recovery before buying more mobile traffic.</p></div>
     </div>
   </section>
 
-  <section class="band chapter" style="border-top:0">
-    <div class="brief">
-      <nav class="jump" aria-label="Jump to section to learn more">
-        <p class="lab">Jump to Section to Learn More</p>
-        <ul>
-          <li><a href="#q1">Q1 &middot; Is the gap real? <span aria-hidden="true">&darr;</span></a></li>
-          <li><a href="#q2">Q2 &middot; Is it changing? <span aria-hidden="true">&darr;</span></a></li>
-          <li><a href="#q3">Q3 &middot; Which traffic earns its spot? <span aria-hidden="true">&darr;</span></a></li>
-          <li><a href="#q4">Q4 &middot; Where does checkout leak? <span aria-hidden="true">&darr;</span></a></li>
-          <li><a href="#recommendations">Recommended Actions <span aria-hidden="true">&darr;</span></a></li>
-          <li><a href="#technical">Technical details <span aria-hidden="true">&darr;</span></a></li>
-          <li><a href="#roles">Who did what <span aria-hidden="true">&darr;</span></a></li>
-        </ul>
-      </nav>
-    </div>
-  </section>
-
-  <section class="band chapter" id="q1">
+  <section class="band chapter slide" id="q1">
     <div class="col">
-      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
       <h2 class="sec-title q-title"><span class="qnum">Q1 &middot;</span> Does the funnel drop-off rate differ between mobile and desktop, and at which steps?</h2>
       <p class="ptag ans-tag">Answer</p>
       <p class="takeaway">Yes. Mobile trails desktop at every step from product detail onward, and the gap grows the closer shoppers get to paying.</p>
@@ -320,9 +365,8 @@ footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; g
     </div>
   </section>
 
-  <section class="band chapter" id="q2">
+  <section class="band chapter slide" id="q2">
     <div class="col">
-      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
       <h2 class="sec-title q-title"><span class="qnum">Q2 &middot;</span> Is the mobile vs desktop conversion gap widening or narrowing over the sample period?</h2>
       <p class="ptag ans-tag">Answer</p>
       <p class="takeaway">Widening. Mobile traffic nearly doubled, but its purchase rate stayed flat while desktop's rose.</p>
@@ -344,9 +388,8 @@ footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; g
     </div>
   </section>
 
-  <section class="band chapter" id="q3">
+  <section class="band chapter slide" id="q3">
     <div class="col">
-      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
       <h2 class="sec-title q-title"><span class="qnum">Q3 &middot;</span> Which channels, campaigns and landing pages earn their spot, and does product mix explain the revenue gap?</h2>
       <p class="ptag ans-tag">Answer</p>
       <p class="takeaway">Paid search and two AdWords campaigns convert best, YouTube sends visitors who do not buy, no landing page category beats the homepage on mobile, and what people buy does not explain the mobile gap.</p>
@@ -437,9 +480,8 @@ footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; g
     </div>
   </section>
 
-  <section class="band chapter" id="q4">
+  <section class="band chapter slide" id="q4">
     <div class="col">
-      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
       <h2 class="sec-title q-title"><span class="qnum">Q4 &middot;</span> Where do mobile shoppers drop out, does cart size explain it, and how can we recover them?</h2>
       <p class="ptag ans-tag">Answer</p>
       <p class="takeaway">On the first two checkout pages. Cart size does not explain it, and few abandoners come back to buy.</p>
@@ -506,9 +548,8 @@ footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; g
     </div>
   </section>
 
-  <section class="band chapter" id="recommendations">
+  <section class="band chapter slide" id="recommendations">
     <div class="col">
-      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
       <h2 class="sec-title">Recommended Actions</h2>
       <p class="takeaway">Keep mobile spend flat and fix the checkout first.</p>
       <ol class="recs">
@@ -529,9 +570,8 @@ footer .wide { display: flex; flex-wrap: wrap; justify-content: space-between; g
     </div>
   </section>
 
-  <section class="band chapter" id="technical">
+  <section class="band chapter slide" id="technical">
     <div class="col">
-      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
       <h2 class="sec-title">Technical details</h2>
       <p class="takeaway">How the data was modeled, built and checked.</p>
       <p>Open a section to see the data model, the SQL, and how we validated the results. Everything is on this page.</p>
@@ -826,9 +866,8 @@ ORDER BY device_category, history_group</code></pre>
     </div>
   </section>
 
-  <section class="band chapter" id="roles">
+  <section class="band chapter slide" id="roles">
     <div class="col">
-      <a class="to-top" href="#top"><span aria-hidden="true">&uarr;</span> Back to top</a>
       <h2 class="sec-title">Who did what</h2>
       <p class="takeaway">A two-person team: Ben mainly designed and built the data model, and I mainly wrote the analysis queries and validated the build.</p>
     </div>
@@ -863,29 +902,14 @@ ORDER BY device_category, history_group</code></pre>
       </div>
       <p class="note" style="margin-top:0.9rem">Each query in the project notebooks carries a tag showing who wrote it. For each decision we also wrote down the alternative we rejected.</p>
     </div>
-  </section>
-
-  <section class="band about">
-    <div class="about-card">
-      <div>
-        <p class="eyebrow">About the author</p>
-        <h2>Lana McKinnon</h2>
-        <p>M.S. in Business Analytics and AI student at the University of Illinois Urbana-Champaign, with a background in biomedical visualization and fine arts. I turn messy public data into clear stories for business decisions.</p>
-      </div>
-      <div class="about-links">
-        <a href="https://www.linkedin.com/in/lana-mckinnon" target="_blank" rel="noopener">LinkedIn &#8599;</a>
-        <a href="../">&larr; Back to portfolio</a>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer class="band">
+    <footer class="band">
   <div class="wide">
     <span>Data: Google Analytics sample dataset for an online store (<span class="mono">bigquery-public-data.google_analytics_sample</span>), Aug 2016 to Jul 2017. An independent student project, not affiliated with Google.</span>
     <span>&copy; 2026 Lana McKinnon</span>
   </div>
 </footer>
+  </section>
+</main>
 
 <script>
 (function () {
@@ -900,6 +924,55 @@ ORDER BY device_category, history_group</code></pre>
     t = t.replace(/\u0001(\d+)\u0002/g, function (_, i) { return parts[+i]; });
     el.innerHTML = t;
   });
+})();
+
+(function () {
+  var deck = document.getElementById("deck");
+  var slides = Array.prototype.slice.call(deck.querySelectorAll(":scope > .slide"));
+  var links = Array.prototype.slice.call(document.querySelectorAll(".index ol a"));
+  var prev = document.getElementById("prev"), next = document.getElementById("next"), pos = document.getElementById("pos");
+  var cur = 0;
+  function go(i, instant) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    deck.scrollTo({ left: slides[i].offsetLeft - deck.offsetLeft, behavior: instant ? "auto" : "smooth" });
+  }
+  function mark(i) {
+    cur = i;
+    links.forEach(function (a, k) { if (k === i) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+    pos.textContent = (i + 1) + " / " + slides.length;
+    prev.disabled = i === 0; next.disabled = i === slides.length - 1;
+    var a = links[i];
+    if (a && a.scrollIntoView) { try { a.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} }
+    var id = slides[i].id;
+    if (history.replaceState) { try { history.replaceState(null, "", id === "s-title" ? location.pathname + location.search : "#" + id); } catch (e) {} }
+  }
+  var raf = 0;
+  deck.addEventListener("scroll", function () {
+    if (raf) return;
+    raf = requestAnimationFrame(function () {
+      raf = 0;
+      var i = Math.round(deck.scrollLeft / deck.clientWidth);
+      if (i !== cur) mark(i);
+    });
+  }, { passive: true });
+  links.forEach(function (a, i) {
+    a.addEventListener("click", function (e) { e.preventDefault(); go(i); });
+  });
+  prev.addEventListener("click", function () { go(cur - 1); });
+  next.addEventListener("click", function () { go(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var t = e.target && e.target.tagName;
+    if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
+    if (e.key === "ArrowRight") { e.preventDefault(); go(cur + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(cur - 1); }
+  });
+  window.addEventListener("resize", function () { go(cur, true); });
+  var start = 0;
+  var h = location.hash.slice(1);
+  slides.forEach(function (sl, i) { if (sl.id === h) start = i; });
+  mark(start);
+  if (start) go(start, true);
 })();
 </script>
 </body>
