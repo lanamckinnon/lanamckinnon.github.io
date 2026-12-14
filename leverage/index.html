@@ -339,12 +339,27 @@ html:not(.js) .hl[data-key~="tail"], html:not(.js) .hl-label[data-key~="tail2"] 
 .aud-also-row p { color: var(--on-night); font-size: 1rem; line-height: 1.45; }
 .aud-also-row b { display: block; font-family: var(--display); font-size: 1.2rem; color: #fff; margin-bottom: 0.2rem; }
 @media (max-width: 760px) { .audiences.three, .aud-also-row { grid-template-columns: 1fr; } }
+.hero-jumps { margin-top: 2.25rem; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.hero-jumps a { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; color: var(--on-night); border: 1px solid var(--on-night-muted); border-radius: 999px; padding: 0.6rem 1.1rem; }
+.hero-jumps a:hover, .hero-jumps a:focus-visible { background: var(--on-night); color: var(--night); }
+#findings, #methods { scroll-margin-top: 0; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.to-top { display: inline-block; margin-bottom: 1rem; font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; color: inherit; opacity: 0.75; }
+.to-top:hover, .to-top:focus-visible { opacity: 1; text-decoration: underline; }
+@media (min-width: 1150px) {
+  .reveal-sticky .col:has(> .to-top), .methods-grid > div:has(> .to-top) { position: relative; }
+  .to-top { position: absolute; top: 0.2rem; right: 100%; margin: 0 1.5rem 0 0; white-space: nowrap; opacity: 1; border: 1px solid currentColor; border-radius: 999px; padding: 0.5rem 0.9rem; }
+  .to-top:hover, .to-top:focus-visible { text-decoration: none; background: currentColor; }
+  .dark .to-top:hover, .dark .to-top:focus-visible { background: var(--on-night); color: var(--night); }
+  .methods .to-top:hover, .methods .to-top:focus-visible { background: var(--ink, #1a2230); color: #fff; }
+}
 </style>
 </head>
 <body>
 
 
-<header class="band dark hero">
+<header class="band dark hero" id="top">
   <div class="hero-grid">
     <div>
       <a class="back-home" href="../">← Back to portfolio</a>
@@ -352,7 +367,7 @@ html:not(.js) .hl[data-key~="tail"], html:not(.js) .hl-label[data-key~="tail2"] 
       <h1>Who Holds the <em>Leverage?</em></h1>
       <p class="dek">The same doctor can be paid very different prices depending on whether the patient has a PPO or an HMO card. Here is what those prices reveal about bargaining power.</p>
       <p class="byline">By <strong>Lana McKinnon</strong> · BDI513 Data Storytelling, University of Illinois Urbana-Champaign</p>
-      <a class="scroll-cue" href="#start">Scroll to begin <span aria-hidden="true">↓</span></a>
+      <div class="hero-jumps"><a href="#findings">Jump to the findings <span aria-hidden="true">↓</span></a><a href="#methods">Methods and checks <span aria-hidden="true">↓</span></a></div>
     </div>
     <figure class="hero-map">
       <img src="images/hero_map.png" width="696" height="1190" alt="Map of Illinois with one dot per provider priced in both the PPO and an HMO, dense around Chicago">
@@ -373,7 +388,7 @@ html:not(.js) .hl[data-key~="tail"], html:not(.js) .hl-label[data-key~="tail2"] 
           <div class="gap" data-at="3">+46%<small>more under the PPO</small></div>
           <div class="tag hmo-bg" data-at="2"><span class="plan">HMO</span><span class="price">$103.09</span><span class="unit">per office visit</span></div>
         </div>
-        <p data-at="3">The patient's copay is usually the same in both plans, so they never see the difference. Whoever pays the claim does: the insurer, or, for most workers with employer coverage, the employer. So why would an insurer agree to pay one doctor more just because the patient carries a PPO card?</p>
+        <p data-at="3">The patient's copay is usually the same in both plans, so they never see the difference. Whoever pays the claim does: the insurer, or, for most workers with employer coverage, the employer. So why would an insurer agree to pay the same doctor different prices for the same visit depending on the plan?</p>
       </div>
     </div>
     <div class="reveal-steps" aria-hidden="true"><div data-step="0"></div><div data-step="1"></div><div data-step="2"></div><div data-step="3"></div><div data-step="3"></div></div>
@@ -661,10 +676,11 @@ html:not(.js) .hl[data-key~="tail"], html:not(.js) .hl-label[data-key~="tail2"] 
     </div>
   </section>
 
-  <section class="band dark reveal" aria-label="Price transparency shows who holds the leverage">
+  <section class="band dark reveal" id="findings" aria-label="Price transparency shows who holds the leverage">
     <div class="reveal-sticky">
       <div>
         <div class="col">
+          <a class="to-top" href="#top">↑ Back to top</a>
           <p class="eyebrow">What it means</p>
           <h2 style="font-size:clamp(2.2rem, 5.5vw, 3.6rem); color:#fff">Price transparency shows who holds the leverage</h2>
         </div>
@@ -690,6 +706,7 @@ html:not(.js) .hl[data-key~="tail"], html:not(.js) .hl-label[data-key~="tail2"] 
   <section class="band methods" id="methods">
     <div class="methods-grid">
       <div>
+        <a class="to-top" href="#top">↑ Back to top</a>
         <h2>Methods</h2>
         <ul style="margin-top:1rem">
           <li><strong>Prices:</strong> BCBS of Illinois Transparency in Coverage in-network rate files (September 2026) for Blue Choice Preferred PPO, HMO Illinois and Blue Precision HMO.</li>

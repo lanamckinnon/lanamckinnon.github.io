@@ -207,6 +207,19 @@ footer { padding-block: 1.5rem 2.5rem; font-size: 0.8rem; color: var(--muted); t
   .chip-row > .label { padding-top: 0; }
   .avatars span { width: 64px; height: 64px; }
 }
+
+/* horizontal project cards: tile on the left, summary and tags on the right; stacked again on phones */
+@media (min-width: 721px) {
+  .projects { grid-template-columns: minmax(0, 1fr); gap: clamp(1.25rem, 2.5vw, 2rem); }
+  .card { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: clamp(1.25rem, 3vw, 2.25rem); align-items: start; }
+  .card .tile { padding: 1.4rem; }
+  .card .tile h3, .tile-funnel h3, .tile-kalshi h3 { font-size: clamp(1.5rem, 2.6vw, 2.05rem); }
+  .tile-fraud .headrow, .tile-fraud .bars { font-size: clamp(1.5rem, 2.6vw, 2.05rem); }
+  .tile .stats b, .tile-funnel .stats b, .tile-fraud .stats b, .tile-kalshi .stats b { font-size: 1.4rem; }
+  .tile-funnel .stats span, .tile-fraud .stats span, .tile-kalshi .stats span { font-size: 0.76rem; }
+  .card .caption { padding-top: 0.25rem; }
+  .next { aspect-ratio: auto; min-height: 5rem; }
+}
 </style>
 </head>
 <body>
@@ -230,7 +243,7 @@ footer { padding-block: 1.5rem 2.5rem; font-size: 0.8rem; color: var(--muted); t
   <section class="skills" aria-labelledby="skills-title">
     <div class="skills-head">
       <h2 class="label" id="skills-title">Skills and tools</h2>
-      <div class="legend"><span><i class="l-used"></i>Used in a project here (tap to filter)</span><span><i class="l-learn"></i>Coursework or learning</span></div>
+      <div class="legend"><span>Tap a skill to see the projects that use it</span></div>
     </div>
     <div class="chip-row">
       <span class="label">Tools</span>
@@ -248,10 +261,6 @@ footer { padding-block: 1.5rem 2.5rem; font-size: 0.8rem; color: var(--muted); t
         <button class="chip" type="button" data-tag="statsmodels" aria-pressed="false">statsmodels</button>
         <button class="chip" type="button" data-tag="DVC" aria-pressed="false">DVC</button>
         <button class="chip" type="button" data-tag="APIs" aria-pressed="false">APIs</button>
-        <span class="chip learn">Excel</span>
-        <span class="chip learn">Tableau</span>
-        <span class="chip learn">Power BI</span>
-        <span class="chip learn">R</span>
       </div>
     </div>
     <div class="chip-row">

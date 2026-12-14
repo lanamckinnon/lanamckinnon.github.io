@@ -70,6 +70,17 @@ ul.checks { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
 
 footer { border-top: 1px solid var(--line); padding-block: 1.5rem 2rem; font-size: 0.85rem; color: var(--muted); }
 footer .wrap { display: grid; gap: 0.4rem; }
+
+/* about the author (same as the Leverage page) */
+.about-card { max-width: none; margin-inline: auto; border-top: 2px solid var(--text); padding-top: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem; align-items: start; }
+.about-card h2 { font-size: 1.6rem; margin: 0; }
+.about-card p { font-size: 0.98rem; color: var(--muted); margin: 0.4rem 0 0; max-width: 40rem; }
+.about-card .about-eyebrow { font-family: var(--mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; margin: 0 0 0.3rem; }
+.about-links { display: grid; gap: 0.4rem; font-weight: 600; }
+.about-links a { color: var(--text); }
+@media (max-width: 720px) { .about-card { grid-template-columns: minmax(0, 1fr); } }
+.about-sec { border-bottom: 0; }
+.about-sec .about-card{margin-inline:0;width:100%;justify-self:stretch}
 </style>
 </head>
 <body>
@@ -161,7 +172,7 @@ for name, flagged in candidates.items():
     <thead><tr><th scope="col">Warning sign</th><th scope="col">Share of rows</th><th scope="col">Fraud rate</th><th scope="col">Lift</th><th scope="col">Decision</th></tr></thead>
     <tbody><tr class="kept"><td>New account (30 days or less)</td><td>10.1%</td><td class="rate" style="background:rgb(248,95,67);color:#2a3f5f">22.4%</td><td>4.46x</td><td>Kept</td></tr><tr class="kept"><td>Late night (midnight to 5 a.m.)</td><td>26.7%</td><td class="rate" style="background:rgb(252,151,119);color:#2a3f5f">10.4%</td><td>2.07x</td><td>Kept</td></tr><tr class="kept"><td>Large amount (top 5%)</td><td>5.0%</td><td class="rate" style="background:rgb(246,86,61);color:white">24.4%</td><td>4.86x</td><td>Kept</td></tr><tr class="dropped"><td>Different shipping and billing address</td><td>10.0%</td><td class="rate" style="background:rgb(252,187,161);color:#2a3f5f">5.0%</td><td>0.99x</td><td>Dropped (no effect)</td></tr><tr class="dropped"><td>Riskiest product category</td><td>20.0%</td><td class="rate" style="background:rgb(252,187,161);color:#2a3f5f">5.0%</td><td>1.01x</td><td>Dropped (no effect)</td></tr></tbody>
   </table></div>
-  <p>The two extra signs had a lift of 1.0, so they only added noise. With all five, the "2 or more signs" group was 225,201 transactions and only 16.7% fraud. With the three real signs, it was 73,778 transactions and 37.7% fraud, a much shorter and more accurate list (it catches 37.1% of all fraud, compared with 50.0%).</p>
+  <p>The two extra signs had a lift of 1.0, so they only added noise. With all five, the "2 or more signs" group was 225,201 transactions and only 16.7% fraud. With the three signs that mattered, it was 73,778 transactions and 37.7% fraud, a much shorter and more accurate list (it catches 37.1% of all fraud, compared with 50.0%).</p>
   <p class="takeaway">I kept three warning signs: an account 30 days old or less, a purchase between midnight and 5 a.m., and an amount over $654.56 (the top 5%).</p>
 </section>
 
@@ -201,7 +212,7 @@ for name, flagged in candidates.items():
   <h2>Four ways I checked the score</h2>
   <ul class="checks">
     <li><strong>Rebuilt a second way.</strong> I rebuilt each risk level from the exact combination of signs (for example, "new account and late night, but not a large amount") instead of adding points. All four levels matched exactly, for both transactions and fraud.</li>
-    <li><strong>Tested on data it never saw.</strong> I set the large-amount cutoff on a random half of the data ($652.97, vs. $654.56 on all data) and scored the other half. The rates held, so the score is not fitted to quirks of this data.</li>
+    <li><strong>Tested on data it never saw.</strong> I set the large-amount cutoff on a random half of the data ($652.97, vs. $654.56 on all data) and scored the other half. The rates held, so the score is not just fitting the half used to set it. Both halves come from the same synthetic data set, though, so this does not show the warning signs would hold on real transactions.</li>
     <li><strong>Checked every dashboard filter.</strong> Every product category and payment method showed nearly the same rate at each risk level, so the filters change the counts but not the pattern.</li>
     <li><strong>Checked the cutoff for every group.</strong> Each category's own top 5% started at $653.16 to $655.63, and each payment method's at $652.66 to $655.83, all within a few dollars of $654.56. One fixed cutoff is fair to every group.</li>
   </ul>
@@ -232,9 +243,22 @@ print(test.groupby(points)[&quot;Is Fraudulent&quot;].mean())   # should match t
     <li>Small groups are noisy. For example, the 70+ age group has only a few hundred transactions, so its rates on the dashboard can swing by chance.</li>
     <li>The score finds 37% of all fraud in High and Very High; about 19% of fraud shows no warning signs at all. No simple rule catches everything.</li>
   </ul>
-  <p class="note">I used AI (Claude) to draft code and suggest checks. I ran every check on the real data, rejected suggestions that did not hold up (like the address and category signs), and recorded each decision in our team's AI attribution log.</p>
+  <p class="note">I used AI (Claude) to draft code and suggest checks. I ran every check on the full data set, rejected suggestions that did not hold up (like the address and category signs), and recorded each decision in our team's AI attribution log.</p>
 </section>
 
+<section class="about-sec">
+    <div class="about-card">
+      <div>
+        <p class="about-eyebrow">About the author</p>
+        <h2>Lana McKinnon</h2>
+        <p>M.S. in Business Analytics and AI student at the University of Illinois Urbana-Champaign, with a background in biomedical visualization and fine arts. I turn messy public data into clear stories for business decisions.</p>
+      </div>
+      <div class="about-links">
+        <a href="https://www.linkedin.com/in/lana-mckinnon" target="_blank" rel="noopener">LinkedIn &#8599;</a>
+        <a href="../">&larr; Back to portfolio</a>
+      </div>
+    </div>
+</section>
 </main>
 
 <footer>

@@ -76,6 +76,15 @@ footer p{max-width:none;margin:0}
 .hero .readmore .links a{color:var(--indigo)}
 .hero .readmore .links a:hover{background:var(--indigo);color:var(--on)}
 .eyebrow{max-width:none}
+
+/* about the author (same as the Leverage page) */
+.about-card { max-width: none; margin-inline: auto; border-top: 2px solid var(--ink); padding-top: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem; align-items: start; }
+.about-card h2 { font-size: 1.6rem; margin: 0; }
+.about-card p { font-size: 0.98rem; color: var(--soft); margin: 0.4rem 0 0; max-width: 40rem; }
+.about-card .about-eyebrow { font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; margin: 0 0 0.3rem; }
+.about-links { display: grid; gap: 0.4rem; font-weight: 600; }
+.about-links a { color: var(--indigo); }
+@media (max-width: 720px) { .about-card { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -163,6 +172,21 @@ footer p{max-width:none;margin:0}
  </div>
 </section>
 
+<section class="band" style="padding-top:0">
+ <div class="in">
+    <div class="about-card">
+      <div>
+        <p class="about-eyebrow">About the author</p>
+        <h2>Lana McKinnon</h2>
+        <p>M.S. in Business Analytics and AI student at the University of Illinois Urbana-Champaign, with a background in biomedical visualization and fine arts. I turn messy public data into clear stories for business decisions.</p>
+      </div>
+      <div class="about-links">
+        <a href="https://www.linkedin.com/in/lana-mckinnon" target="_blank" rel="noopener">LinkedIn &#8599;</a>
+        <a href="../">&larr; Back to portfolio</a>
+      </div>
+    </div>
+  </div>
+</section>
 <footer class="band" style="padding-block:24px">
  <div class="in"><p>Data: Google Analytics sample dataset for the Google Merchandise Store (bigquery-public-data.google_analytics_sample). An independent student project, not affiliated with Google.</p><p style="margin-top:6px">&copy; 2026 Lana McKinnon. All rights reserved.</p></div>
 </footer>
