@@ -61,6 +61,15 @@ h1,h2,h3,.k b{font-family:Newsreader,'Iowan Old Style',Georgia,serif}
 .byline{font-size:.95rem;color:var(--soft);margin:0;max-width:none}
 .byline strong{color:var(--ink);font-weight:600}
 .ax{font:12px 'Source Serif 4',Georgia,serif;fill:var(--soft)}
+.toprow{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,17rem);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:820px){.toprow{grid-template-columns:minmax(0,1fr)}}
+.readmore{background:var(--land);color:var(--ink);border-radius:10px;padding:16px 18px;margin-top:0}
+@media(max-width:820px){.readmore{margin-top:8px}}
+.readmore h2{font-size:15px;margin:0 0 4px;font-weight:700}
+.readmore p{font-size:13.5px;line-height:1.45;margin:0 0 10px;opacity:.85}
+.readmore .links{flex-direction:column;gap:8px;margin-top:0}
+.readmore .links a{justify-content:center;min-height:40px}
+.eyebrow{max-width:none}
 </style>
 </head>
 <body>
@@ -68,10 +77,19 @@ h1,h2,h3,.k b{font-family:Newsreader,'Iowan Old Style',Georgia,serif}
 <header class="band hero">
  <div class="in">
   <a class="back" href="../">&larr; Back to portfolio</a>
+  <div class="toprow">
+   <div>
   <p class="eyebrow">A research study &middot; Kalshi, BLS and intraday ETF quotes</p>
   <h1>Which CPI forecast do markets price: Kalshi or economists?</h1>
   <p class="dek">Prices move on the gap between a CPI release and what markets expected. A prediction market and the economist consensus give two versions of that expectation. This project tests which of the two better explains how Treasury and stock ETFs moved on 44 CPI release mornings from 2023 to 2026.</p>
   <p class="byline">By <strong>Lana McKinnon</strong> &middot; FIN550 Big Data Analytics in Finance, University of Illinois Urbana-Champaign</p>
+   </div>
+  <aside class="readmore" aria-label="Read more">
+   <h2>Read more</h2>
+   <p>The memo gives every estimate with its standard error. The repository has the full pipeline; its README explains how to rebuild the data.</p>
+   <div class="links"><a href="memo.pdf">Memo (PDF)</a><a href="slides.pdf">Slides (PDF)</a><a href="https://github.com/lanamckinnon/kalshi-cpi-study" target="_blank" rel="noopener">Code (GitHub)</a></div>
+  </aside>
+  </div>
   <div class="grid" style="margin-top:22px">
    <div class="chart">
     <svg id="c1" role="img" aria-label="Bar chart: how much better Kalshi's surprise explains ETF moves than the consensus surprise, core CPI, by year: 0.19 in 2023, 0.16 in 2024, 0.08 in 2025, minus 0.03 in 2026"></svg>
@@ -124,8 +142,7 @@ h1,h2,h3,.k b{font-family:Newsreader,'Iowan Old Style',Georgia,serif}
 </section>
 
 <section class="band" style="padding-top:0">
- <div class="in split" style="align-items:start">
-  <div>
+ <div class="in">
    <h2>What to keep in mind</h2>
    <ul>
     <li>Power is the main limit: 38 to 44 releases and two nearly identical surprises.</li>
@@ -133,12 +150,6 @@ h1,h2,h3,.k b{font-family:Newsreader,'Iowan Old Style',Georgia,serif}
     <li>The add-information result is clear on the 8:25 window only; on the daily window it covers zero.</li>
     <li>The year-by-year and CPI-forecast checks were chosen after seeing the results, so they are exploratory.</li>
    </ul>
-  </div>
-  <div>
-   <h2>Read more</h2>
-   <p>The memo gives every estimate with its standard error; the slides are the final presentation; the repository has the full pipeline code and results (the data can't be shared, so its README explains how to rebuild it).</p>
-   <div class="links"><a href="memo.pdf">Memo (PDF)</a><a href="slides.pdf">Slides (PDF)</a><a href="https://github.com/lanamckinnon/kalshi-cpi-study" target="_blank" rel="noopener">Code (GitHub)</a></div>
-  </div>
  </div>
 </section>
 
